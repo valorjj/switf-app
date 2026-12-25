@@ -28,8 +28,8 @@ struct WidgetView: View {
 
     private var bubbleAlignment: Alignment {
         switch model.character?.rig.bubble {
-        case .left: .leading
-        case .right: .trailing
+        case .left: model.facing(at: model.now) < 0 ? .trailing : .leading
+        case .right: model.facing(at: model.now) < 0 ? .leading : .trailing
         case nil: .center
         }
     }

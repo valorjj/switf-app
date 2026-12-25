@@ -86,7 +86,11 @@ func (s *Scene) Render(m *Model) *Canvas {
 		}
 	}
 	x := (W - float64(s.bubble.W)) / 2
-	switch s.rig.Bubble {
+	side := s.rig.Bubble
+	if m.Facing() < 0 {
+		side = map[string]string{"left": "right", "right": "left"}[side]
+	}
+	switch side {
 	case "right":
 		x = W - 4*k - float64(s.bubble.W)
 	case "left":
@@ -108,17 +112,23 @@ func (s *Scene) Render(m *Model) *Canvas {
 	if m.Dragging {
 		tilt, pivot = math.Sin(t*7)*7, 0
 	}
-	side := w * k
-	whole := Around(side/2, side, ScaleBy(1-breath+squash, 1+breath-squash)).
-		Then(Around(side/2, side*pivot, Rotate(tilt))).
-		Then(Translate((W-side)/2, H-6*k-side-hop))
+	width := w * k
+	whole := Around(width/2, width, ScaleBy(math.Copysign(max(0.04, math.Abs(m.Facing())), m.Facing()), 1)).Then(Around(width/2, width, ScaleBy(1-breath+squash, 1+breath-squash))).
+		Then(Around(width/2, width*pivot, Rotate(tilt))).
+		Then(Translate((W-width)/2, H-6*k-width-hop))
+	clock := func(mo *Motion) float64 {
+		if mo != nil && mo.Gait != "" {
+			return m.WalkTime()
+		}
+		return t
+	}
 	for i, p := range s.rig.Parts {
 		if len(p.Show) > 0 && !slices.Contains(p.Show, face) {
 			continue
 		}
-		q := Around(p.Anchor[0]*side, p.Anchor[1]*side, Rotate(p.Motion.Angle(t)))
+		q := Around(p.Anchor[0]*width, p.Anchor[1]*width, Rotate(p.Motion.Angle(clock(p.Motion))))
 		if j, ok := s.rig.Joints[p.Joint]; ok {
-			q = q.Then(Around(j.Anchor[0]*side, j.Anchor[1]*side, Rotate(j.Motion.Angle(t))))
+			q = q.Then(Around(j.Anchor[0]*width, j.Anchor[1]*width, Rotate(j.Motion.Angle(clock(&j.Motion)))))
 		}
 		c.Draw(s.layers[i], q.Then(whole))
 	}

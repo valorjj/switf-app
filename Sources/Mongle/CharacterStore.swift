@@ -14,6 +14,7 @@ enum CharacterStore {
     static let defaultID = "bori-sitting"
     /// 퇴근시간에 따라 앉은 자세와 엎드린 자세를 오가는 항목
     static let autoID = "auto"
+    static let walkingID = "bori-walking"
     static func id(for pose: Pose) -> String {
         switch pose {
         case .sitting: "bori-sitting"
@@ -21,7 +22,7 @@ enum CharacterStore {
         case .sleeping: "bori-sleeping"
         }
     }
-    static func choices() -> [(id: String, name: String, removable: Bool)] { [(autoID, "보리 (자동)", false)] + list() }
+    static func choices() -> [(id: String, name: String, removable: Bool)] { [(autoID, "보리 (자동)", false)] + list().filter { $0.id != walkingID } }
     private static let builtIn = Theme.resources.appendingPathComponent("Characters")
     private static let imported = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Mongle/Characters")

@@ -24,6 +24,13 @@ final class AppModel: ObservableObject {
     var onResize: (() -> Void)?
     /// 자세가 바뀔 때 화면 전환 효과를 입힌다.
     var onTransition: ((@escaping () -> Void) -> Void)?
+    /// 산책할 수 있는 왼쪽·오른쪽 여유(배율 1 기준)
+    var roomToWalk: () -> (left: Double, right: Double) = { (0, 0) }
+    @Published private(set) var stroll: Stroll?
+    @Published var strolls: Bool { didSet { defaults.set(!strolls, forKey: "noStrolls") } }
+    private var nextStroll = Stroll.interval
+    private var lastFacing = 1.0
+    private var lastWalk = 0.0
     private var shown = ""
     /// 이 시각부터 10분이 지나면 엎드린다.
     var sittingSince = Date()
@@ -34,6 +41,7 @@ final class AppModel: ObservableObject {
     init() {
         schedule = defaults.data(forKey: "schedule")
             .flatMap { try? JSONDecoder().decode(WorkSchedule.self, from: $0) } ?? WorkSchedule()
+        strolls = !defaults.bool(forKey: "noStrolls")
         let saved = defaults.double(forKey: "scale")
         scale = saved == 0 ? 1 : min(1.6, max(0.6, saved))
         let choice = defaults.string(forKey: "character") ?? CharacterStore.autoID
@@ -47,17 +55,48 @@ final class AppModel: ObservableObject {
     }
 
     /// 다시 앉아서 10분을 새로 센다.
-    func wakeUp() { sittingSince = Date() }
+    func wakeUp() {
+        sittingSince = Date()
+        nextStroll = Stroll.interval
+        stopStroll()
+    }
+
+    func startStroll() {
+        wakeUp()
+        showsCalendar = false
+        beginStroll()
+    }
+
+    private func beginStroll() {
+        let room = roomToWalk()
+        // 자세가 바뀌며 나타난 뒤에 걷기 시작한다
+        stroll = Stroll(start: Date().addingTimeInterval(0.5), left: room.left, right: room.right)
+    }
+
+    func stopStroll() {
+        if let s = stroll { (lastFacing, lastWalk) = (s.facing(at: Date()) < 0 ? -1 : 1, s.walkTime(at: Date())) }
+        stroll = nil
+    }
+
+    /// 걸음 동작의 시간. 서 있으면 멈춘다.
+    func walkTime(at date: Date) -> Double { stroll?.walkTime(at: date) ?? lastWalk }
+
+    /// 걷는 그림이 바라보는 쪽. 다른 자세는 언제나 원래 방향이다.
+    func facing(at date: Date) -> Double {
+        character?.id == CharacterStore.walkingID ? stroll?.facing(at: date) ?? lastFacing : 1
+    }
 
     func select(_ id: String) {
         wakeUp()
         selection = id
         defaults.set(id, forKey: "character")
-        show(id == CharacterStore.autoID ? automaticID : id)
+        show(wantedID)
     }
 
-    private var automaticID: String {
-        CharacterStore.id(for: .automatic(for: schedule.status(at: now), celebrating: notice != nil,
+    private var wantedID: String {
+        if stroll != nil { return CharacterStore.walkingID }
+        if selection != CharacterStore.autoID { return selection }
+        return CharacterStore.id(for: .automatic(for: schedule.status(at: now), celebrating: notice != nil,
                                           sittingFor: now.timeIntervalSince(sittingSince)))
     }
 
@@ -100,18 +139,28 @@ final class AppModel: ObservableObject {
            now.timeIntervalSince(previous) < 60 {
             celebrate("퇴근이다!")
         }
+        updateStroll()
         updatePose()
     }
 
-    /// 자동일 때 자세를 맞춘다. 끌고 있는 동안에는 기다린다.
+    private func updateStroll() {
+        if let s = stroll, s.isFinished(at: now) { stopStroll() }
+        let sat = now.timeIntervalSince(sittingSince)
+        guard strolls, stroll == nil, selection == CharacterStore.autoID, sat >= nextStroll, sat < Pose.restAfter,
+              schedule.status(at: now) != .done, notice == nil, !showsCalendar, !isDragging else { return }
+        nextStroll += Stroll.interval
+        beginStroll()
+    }
+
+    /// 자세를 맞춘다. 끌고 있는 동안에는 기다린다.
     private func updatePose() {
-        guard selection == CharacterStore.autoID, !isDragging else { return }
-        let id = automaticID
+        guard !isDragging else { return }
+        let id = wantedID
         guard id != shown else { return }
         shown = id
         let swap = { [weak self] in
-            guard let self, self.selection == CharacterStore.autoID else { return }
-            self.show(id)
+            guard let self else { return }
+            self.show(self.wantedID)
         }
         if let onTransition { onTransition(swap) } else { swap() }
     }
@@ -135,3 +184,9 @@ final class AppModel: ObservableObject {
         }
     }
 }
+
+#if DEBUG
+extension AppModel {
+    func finishStrollForCheck() { stopStroll() }
+}
+#endif

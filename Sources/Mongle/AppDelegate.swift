@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var settings: NSWindow?
     private var anchor = NSPoint.zero
+    private var walker: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let host = WidgetHostingView(rootView: WidgetView(model: model))
@@ -16,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         host.onDrag = { [weak self] active in
             guard let self else { return }
             model.isDragging = active
+            if active { model.stopStroll() }
             if !active { panel.keepOnScreen(); saveAnchor(); model.wakeUp() }
         }
         host.makeMenu = { [weak self] in
@@ -30,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         resize()
         panel.orderFrontRegardless()
         model.onResize = { [weak self] in self?.resize() }
+        model.roomToWalk = { [weak self] in self?.roomToWalk() ?? (0, 0) }
         model.onTransition = { [weak self] change in self?.fade(change) }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -63,8 +66,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 사용자가 둔 자리(아래 가운데)를 기준으로 크기를 맞춘다. 화면 끝에서 밀려나도 기준은 그대로다.
     private func resize() {
         let size = NSSize(width: model.baseSize.width * model.scale, height: model.baseSize.height * model.scale)
-        panel.setFrame(NSRect(x: anchor.x - size.width / 2, y: anchor.y, width: size.width, height: size.height), display: true)
+        let walked = (model.stroll?.offset(at: Date()) ?? 0) * model.scale
+        panel.setFrame(NSRect(x: anchor.x + walked - size.width / 2, y: anchor.y, width: size.width, height: size.height), display: true)
         panel.keepOnScreen()
+        if model.stroll != nil, walker == nil { startWalker() }
+    }
+
+    /// 산책하는 동안에만 창을 조금씩 옮긴다.
+    private func startWalker() {
+        let t = Timer(timeInterval: 1 / 30, repeats: true) { [weak self] timer in
+            MainActor.assumeIsolated {
+                guard let self, let s = self.model.stroll else { timer.invalidate(); self?.walker = nil; return }
+                self.panel.setFrameOrigin(NSPoint(x: self.anchor.x + s.offset(at: Date()) * self.model.scale - self.panel.frame.width / 2,
+                                                  y: self.panel.frame.minY))
+            }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        walker = t
+    }
+
+    private func roomToWalk() -> (left: Double, right: Double) {
+        guard let area = (panel.screen ?? NSScreen.main)?.visibleFrame else { return (0, 0) }
+        let half = 160 * model.scale // 걷는 그림 폭의 절반보다 조금 넓게
+        return ((anchor.x - area.minX - half) / model.scale, (area.maxX - anchor.x - half) / model.scale)
     }
 
     private func saveAnchor() {
@@ -83,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func fill(_ menu: NSMenu) {
         menu.removeAllItems()
-        func add(_ title: String, to m: NSMenu, _ action: Selector, _ object: Any? = nil) -> NSMenuItem {
+        @discardableResult func add(_ title: String, to m: NSMenu, _ action: Selector, _ object: Any? = nil) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
             i.target = self
             i.representedObject = object
@@ -102,6 +126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let parent = NSMenuItem(title: "캐릭터", action: nil, keyEquivalent: "")
         parent.submenu = sub
         menu.addItem(parent)
+        _ = add("산책하기", to: menu, #selector(walkNow))
+        add("가끔 산책하기", to: menu, #selector(toggleStrolls)).state = model.strolls ? .on : .off
         _ = add("설정…", to: menu, #selector(openSettings))
         menu.addItem(.separator())
         _ = add("몽글 종료", to: menu, #selector(quit))
@@ -114,6 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func pick(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? String { model.select(id) }
     }
+    @objc private func walkNow() { model.startStroll() }
+    @objc private func toggleStrolls() { model.strolls.toggle() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func customTimer() {

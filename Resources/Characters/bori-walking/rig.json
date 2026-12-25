@@ -1,0 +1,26 @@
+{
+  "name": "보리 (산책)",
+  "scale": 1.3,
+  "top": 0.3,
+  "breath": 0.5,
+  "tilt": 0.4,
+  "bubble": "right",
+  "joints": {
+    "hind-far": {"anchor": [0.3393, 0.6179], "motion": {"degrees": 13, "period": 1.15, "phase": 0.575, "gait": "hip"}},
+    "hind-near": {"anchor": [0.4393, 0.6071], "motion": {"degrees": 13, "period": 1.15, "phase": 0.0, "gait": "hip"}},
+    "fore-far": {"anchor": [0.5586, 0.6107], "motion": {"degrees": 12, "period": 1.15, "phase": 0.8625, "gait": "hip"}},
+    "fore-near": {"anchor": [0.625, 0.6], "motion": {"degrees": 12, "period": 1.15, "phase": 0.2875, "gait": "hip"}}
+  },
+  "parts": [
+    {"image": "hind-far-lower.png", "anchor": [0.3229, 0.77], "motion": {"degrees": 30, "period": 1.15, "phase": 0.575, "gait": "knee"}, "joint": "hind-far"},
+    {"image": "hind-far-upper.png", "joint": "hind-far"},
+    {"image": "fore-far-lower.png", "anchor": [0.5557, 0.7786], "motion": {"degrees": 34, "period": 1.15, "phase": 0.8625, "gait": "knee"}, "joint": "fore-far"},
+    {"image": "fore-far-upper.png", "joint": "fore-far"},
+    {"image": "tail.png", "anchor": [0.2943, 0.3929], "motion": {"degrees": 4, "period": 2.3}},
+    {"image": "body.png", "anchor": [0.4857, 0.5143], "motion": {"degrees": 0.9, "period": 1.15, "gait": "sway"}},
+    {"image": "hind-near-lower.png", "anchor": [0.4343, 0.7679], "motion": {"degrees": 30, "period": 1.15, "phase": 0.0, "gait": "knee"}, "joint": "hind-near"},
+    {"image": "hind-near-upper.png", "joint": "hind-near"},
+    {"image": "fore-near-lower.png", "anchor": [0.6214, 0.7714], "motion": {"degrees": 34, "period": 1.15, "phase": 0.2875, "gait": "knee"}, "joint": "fore-near"},
+    {"image": "fore-near-upper.png", "joint": "fore-near"}
+  ]
+}

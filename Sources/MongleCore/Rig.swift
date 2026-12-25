@@ -9,8 +9,14 @@ public struct Motion: Codable, Equatable {
     /// 움직임 사이에 쉬는 시간(초). 0이면 계속 흔들린다.
     public var rest: Double?
     public var phase: Double?
+    /// 걸음. hip은 다리 전체를 앞뒤로, knee는 발을 들 때만 무릎 아래를 굽힌다.
+    public var gait: Gait?
+    public enum Gait: String, Codable { case hip, knee, sway }
+    /// 한 걸음에서 발이 땅을 딛고 있는 비율
+    public static let stance = 0.65
 
-    public init(degrees: Double, period: Double, rest: Double? = nil, phase: Double? = nil) {
+    public init(degrees: Double, period: Double, rest: Double? = nil, phase: Double? = nil, gait: Gait? = nil) {
+        self.gait = gait
         self.degrees = degrees; self.period = period; self.rest = rest; self.phase = phase
     }
 
@@ -20,6 +26,13 @@ public struct Motion: Codable, Equatable {
         let u = (t + (phase ?? 0)).truncatingRemainder(dividingBy: period + rest)
         guard u >= 0, u < period else { return 0 }
         let x = u / period
+        let lift = (x - Self.stance) / (1 - Self.stance) // 발을 옮기는 구간에서 0→1
+        switch gait {
+        case .hip: return lift < 0 ? degrees * (2 * x / Self.stance - 1) : degrees * cos(lift * .pi)
+        case .knee: return degrees * sin(max(0, lift) * .pi)
+        case .sway: return degrees * sin(4 * .pi * x) // 걸음마다 몸통이 살짝 흔들린다
+        case nil: break
+        }
         if rest == 0 { return degrees * sin(2 * .pi * x) }
         return degrees * sin(4 * .pi * x) * sin(.pi * x) // 두 번 쫑긋
     }

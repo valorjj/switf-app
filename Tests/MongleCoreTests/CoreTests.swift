@@ -75,6 +75,28 @@ private func date(_ d: Int, _ h: Int, _ m: Int) -> Date {
     #expect(Rig(name: "a", parts: [Part(image: "x.png")]).expression(at: 0, happy: true) == .normal)
 }
 
+@Test func gait() {
+    let hip = Motion(degrees: 10, period: 1, gait: .hip), knee = Motion(degrees: 30, period: 1, gait: .knee)
+    #expect(abs(hip.angle(at: 0) + 10) < 0.001) // 발을 앞에 딛고
+    #expect(abs(hip.angle(at: 0.65) - 10) < 0.001) // 뒤로 밀고
+    #expect(abs(hip.angle(at: 0.9999) + 10) < 0.01) // 다시 앞으로
+    #expect(knee.angle(at: 0.3) == 0) // 딛는 동안은 펴고
+    #expect(abs(knee.angle(at: 0.825) - 30) < 0.001) // 옮길 때 굽힌다
+}
+
+@Test func stroll() {
+    let t = date(25, 9, 0)
+    #expect(Stroll(start: t, left: 50, right: 79) == nil)
+    let s = Stroll(start: t, left: 900, right: 100)!
+    #expect(s.direction == -1 && s.distance == 480)
+    #expect(s.offset(at: t.addingTimeInterval(-1)) == 0)
+    #expect(s.offset(at: t.addingTimeInterval(5)) == -240 && s.facing(at: t.addingTimeInterval(5)) == -1)
+    #expect(s.offset(at: t.addingTimeInterval(10.5)) == -480) // 멈춰서 돌아선다
+    #expect(abs(s.walkTime(at: t.addingTimeInterval(10.5)) - 10) < 0.001)
+    #expect(abs(s.offset(at: t.addingTimeInterval(16.1)) + 240) < 0.001 && s.facing(at: t.addingTimeInterval(16.1)) == 1)
+    #expect(s.isFinished(at: t.addingTimeInterval(21.2)) && s.offset(at: t.addingTimeInterval(21.2)) == 0)
+}
+
 @Test func rigSize() {
     var rig = Rig(name: "a", parts: [Part(image: "x.png")])
     #expect(rig.size(base: 220) == (220, 220))

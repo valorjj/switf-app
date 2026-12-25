@@ -68,6 +68,38 @@ func TestAutomaticPose(t *testing.T) {
 	}
 }
 
+func TestStroll(t *testing.T) {
+	now := at(25, 9, 0, 0)
+	m := NewModel("", now)
+	m.Room = func() (float64, float64) { return 700, 90 }
+	now = run(m, now, 4*time.Minute+6*time.Second)
+	if m.Shown != Walking || m.Facing() != -1 || m.Stroll.Offset(now) > -200 {
+		t.Fatal("4분 뒤 넓은 쪽으로 걷는다", m.Shown, m.Stroll)
+	}
+	now = run(m, now, 8*time.Second)
+	if m.Facing() != 1 {
+		t.Fatal("돌아올 때는 반대쪽을 본다")
+	}
+	now = run(m, now, 10*time.Second)
+	if m.Shown != "bori-sitting" || m.Stroll != nil {
+		t.Fatal("제자리로 돌아와 앉는다", m.Shown)
+	}
+	now = run(m, now, 3*time.Minute+42*time.Second) // 8분 6초
+	if m.Shown != Walking {
+		t.Fatal("8분째에 한 번 더 걷는다", m.Shown)
+	}
+	m.Poke()
+	now = run(m, now, 2*time.Second)
+	if m.Shown != "bori-sitting" {
+		t.Fatal("클릭하면 멈춘다")
+	}
+	m.ShowCalendar, m.NoStrolls = false, true
+	run(m, now, 5*time.Minute)
+	if m.Shown != "bori-sitting" {
+		t.Fatal("꺼 두면 걷지 않는다")
+	}
+}
+
 func TestTimerAfterSleep(t *testing.T) {
 	m := NewModel("", at(25, 9, 0, 0))
 	m.StartTimer(5)
@@ -99,7 +131,7 @@ func TestRenderEveryCharacter(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := NewModel("", at(25, 11, 1, 2))
-	for _, c := range Choices[1:] {
+	for _, c := range append(Choices[1:], struct{ ID, Name string }{ID: Walking}) {
 		for _, k := range []float64{0.6, 1, 2.5} {
 			if err := s.Prepare(c.ID, k); err != nil {
 				t.Fatal(err)

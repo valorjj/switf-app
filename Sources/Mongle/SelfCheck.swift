@@ -73,6 +73,22 @@ enum SelfCheck {
         model.poke()
         await wait(2)
         check("click makes it sit up", model.character?.id == "bori-sitting" && panel.frame == before)
+        model.showsCalendar = false
+        await wait(2.6)
+        model.startStroll()
+        await wait(4)
+        check("walks away", model.character?.id == CharacterStore.walkingID && abs(panel.frame.midX - before.midX) > 60
+            && NSScreen.screens.contains { $0.frame.contains(panel.frame) })
+        shot(host, "walking")
+        model.finishStrollForCheck()
+        await wait(2)
+        check("comes back to the same place", model.character?.id == "bori-sitting" && panel.frame == before)
+        model.sittingSince = Date().addingTimeInterval(-241)
+        await wait(2)
+        check("strolls by itself after 4 minutes", model.stroll != nil)
+        model.poke()
+        await wait(2)
+        check("click stops the walk", model.stroll == nil && panel.frame == before)
         model.schedule = saved
         model.showsCalendar = true
         model.select("bori-lying")

@@ -57,6 +57,7 @@ func main() {
 		os.Exit(1)
 	}
 	win.scene, win.model = scene, app.NewModel(file, time.Now())
+	win.model.Room = win.room
 	win.model.Beep = func() { pMessageBeep.Call(0x40) }
 	if err := win.open(); err != nil {
 		fatal(err.Error())
@@ -135,8 +136,12 @@ func (w *window) layout() error {
 		return err
 	}
 	cw, ch := w.scene.Size()
+	walked := int32(0)
+	if s := w.model.Stroll; s != nil {
+		walked = int32(s.Offset(w.model.Now) * dpi * w.model.Scale)
+	}
 	w.pos = point{
-		max(area.left, min(w.anchor.x-int32(cw/2), area.right-int32(cw))),
+		max(area.left, min(w.anchor.x+walked-int32(cw/2), area.right-int32(cw))),
 		max(area.top, min(w.anchor.y-int32(ch), area.bottom-int32(ch))),
 	}
 	return nil
@@ -160,7 +165,7 @@ func (w *window) paint() bool {
 
 func (w *window) frame() {
 	now := time.Now()
-	if w.model.Tick(now) {
+	if w.model.Tick(now) || w.model.Stroll != nil && w.model.Shown == app.Walking {
 		w.layout()
 	}
 	if now.Sub(w.raised) > 2*time.Second { // 다른 '항상 위' 창에 덮이지 않게
@@ -168,6 +173,13 @@ func (w *window) frame() {
 		pSetWindowPos.Call(w.hwnd, ^uintptr(0), 0, 0, 0, 0, 0x0001|0x0002|0x0010)
 	}
 	w.paint()
+}
+
+// room은 산책할 수 있는 왼쪽·오른쪽 여유다(배율 1 기준).
+func (w *window) room() (left, right float64) {
+	area, dpi := w.monitor(rect{w.anchor.x - 1, w.anchor.y - 2, w.anchor.x + 1, w.anchor.y})
+	k := dpi * w.model.Scale
+	return float64(w.anchor.x-area.left)/k - 160, float64(area.right-w.anchor.x)/k - 160
 }
 
 func cursor() (p point) {
@@ -214,6 +226,7 @@ func proc(hwnd, msg, wParam, lParam uintptr) uintptr {
 			dx, dy := p.x-w.grab.x, p.y-w.grab.y
 			if !w.model.Dragging && dx*dx+dy*dy > 25 {
 				w.model.Dragging = true
+				w.model.StopStroll()
 			}
 			if w.model.Dragging {
 				w.pos = point{w.start.x + dx, w.start.y + dy}
@@ -327,6 +340,8 @@ func (w *window) menu() {
 		times(off, d, (i+1)%7)
 	}
 
+	add(root, "산책하기", false, m.StartStroll)
+	add(root, "가끔 산책하기", !m.NoStrolls, func() { m.NoStrolls = !m.NoStrolls; m.Save() })
 	characters := sub(root, "캐릭터")
 	for _, c := range app.Choices {
 		add(characters, c.Name, m.Character == c.ID, func() { m.Select(c.ID); w.layout() })

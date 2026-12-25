@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"time"
@@ -12,10 +13,14 @@ type Settings struct {
 	Schedule  Schedule
 	Scale     float64
 	Character string
+	NoStrolls bool    // 가끔 하는 산책 끄기
 	Anchor    *[2]int // 아래 가운데의 화면 좌표
 }
 
-const Auto = "auto"
+const (
+	Auto    = "auto"
+	Walking = "bori-walking"
+)
 
 // Choices는 메뉴에 보이는 캐릭터 순서다.
 var Choices = []struct{ ID, Name string }{
@@ -32,7 +37,11 @@ type Model struct {
 	Timer        time.Time
 	SittingSince time.Time
 	Beep         func()
+	Stroll       *Stroll
+	Room         func() (left, right float64) // 산책할 수 있는 여유(배율 1 기준)
 
+	nextStroll                       time.Duration
+	lastFacing, lastWalk             float64
 	noticeUntil, happyUntil, pokedAt time.Time
 	next                             string // 전환 중인 캐릭터
 	fadeAt                           time.Time
@@ -40,7 +49,8 @@ type Model struct {
 }
 
 func NewModel(file string, now time.Time) *Model {
-	m := &Model{Now: now, SittingSince: now, file: file, Beep: func() {},
+	m := &Model{Now: now, SittingSince: now, file: file, Beep: func() {}, lastFacing: 1, nextStroll: StrollInterval,
+		Room:     func() (float64, float64) { return 0, 0 },
 		Settings: Settings{Schedule: DefaultSchedule(), Scale: 1, Character: Auto}}
 	if data, err := os.ReadFile(file); err == nil {
 		s := m.Settings
@@ -79,6 +89,9 @@ func (m *Model) Save() error {
 }
 
 func (m *Model) wanted() string {
+	if m.Stroll != nil {
+		return Walking
+	}
 	if m.Character != Auto {
 		return m.Character
 	}
@@ -86,7 +99,60 @@ func (m *Model) wanted() string {
 	return Pose(s, m.Notice != "", m.Now.Sub(m.SittingSince))
 }
 
-func (m *Model) WakeUp() { m.SittingSince = m.Now }
+func (m *Model) WakeUp() {
+	m.SittingSince, m.nextStroll = m.Now, StrollInterval
+	m.StopStroll()
+}
+
+func (m *Model) StartStroll() {
+	m.WakeUp()
+	m.ShowCalendar = false
+	m.beginStroll()
+}
+
+func (m *Model) beginStroll() {
+	left, right := m.Room()
+	m.Stroll = NewStroll(m.Now.Add(500*time.Millisecond), left, right) // 나타난 뒤에 걷기 시작한다
+}
+
+func (m *Model) StopStroll() {
+	if m.Stroll != nil {
+		m.lastFacing, m.lastWalk = math.Copysign(1, m.Stroll.Facing(m.Now)), m.Stroll.WalkTime(m.Now)
+	}
+	m.Stroll = nil
+}
+
+// WalkTime은 걸음 동작의 시간이다. 서 있으면 멈춘다.
+func (m *Model) WalkTime() float64 {
+	if m.Stroll != nil {
+		return m.Stroll.WalkTime(m.Now)
+	}
+	return m.lastWalk
+}
+
+// Facing은 걷는 그림이 바라보는 쪽이다. 다른 자세는 언제나 원래 방향이다.
+func (m *Model) Facing() float64 {
+	switch {
+	case m.Shown != Walking:
+		return 1
+	case m.Stroll != nil:
+		return m.Stroll.Facing(m.Now)
+	}
+	return m.lastFacing
+}
+
+func (m *Model) updateStroll() {
+	if m.Stroll != nil && m.Stroll.Finished(m.Now) {
+		m.StopStroll()
+	}
+	sat := m.Now.Sub(m.SittingSince)
+	if s, _ := m.Schedule.At(m.Now); m.NoStrolls || m.Stroll != nil || m.Character != Auto || sat < m.nextStroll || sat >= RestAfter ||
+		s == Done || m.Notice != "" || m.ShowCalendar || m.Dragging {
+		return
+	}
+	m.nextStroll += StrollInterval
+	m.beginStroll()
+}
 
 func (m *Model) Select(id string) {
 	m.Character = id
@@ -135,11 +201,13 @@ func (m *Model) Tick(now time.Time) bool {
 	if after, _ := m.Schedule.At(now); before == Working && after == Done && gap < time.Minute {
 		m.celebrate("퇴근이다!")
 	}
+	m.updateStroll()
 	if m.next == "" {
 		if w := m.wanted(); w != m.Shown && !m.Dragging {
 			m.next, m.fadeAt = w, now
 		}
 	} else if m.next != m.Shown && now.Sub(m.fadeAt) >= fade {
+		m.next = m.wanted()
 		m.Shown = m.next
 		return true
 	} else if now.Sub(m.fadeAt) >= 2*fade {
