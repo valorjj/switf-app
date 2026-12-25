@@ -1,0 +1,16 @@
+{
+  "name": "보리 (엎드림)",
+  "scale": 1.4,
+  "top": 0.44,
+  "bubble": "right",
+  "joints": {"head": {"anchor": [0.788, 0.6261], "motion": {"degrees": 1.6, "period": 6.4}}, "tail": {"anchor": [0.1821, 0.6587], "motion": {"degrees": 4, "period": 3.6}}},
+  "parts": [
+    {"image": "tail-tip.png", "anchor": [0.0967, 0.6489], "motion": {"degrees": 6, "period": 3.6, "phase": -0.6}, "joint": "tail"},
+    {"image": "tail-root.png", "joint": "tail"},
+    {"image": "body.png"},
+    {"image": "head.png", "joint": "head"},
+    {"image": "ear-left.png", "anchor": [0.7527, 0.5228], "motion": {"degrees": 4, "period": 0.5, "rest": 3.9}, "joint": "head"},
+    {"image": "ear-right.png", "anchor": [0.8598, 0.5174], "motion": {"degrees": -4, "period": 0.5, "rest": 5.4, "phase": 1.4}, "joint": "head"},
+    {"image": "eyes-closed.png", "show": ["blink", "happy"], "joint": "head"}
+  ]
+}

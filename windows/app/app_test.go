@@ -1,0 +1,135 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	resources "mongle/Resources"
+)
+
+func at(d, h, m, s int) time.Time { return time.Date(2026, 12, d, h, m, s, 0, time.UTC) }
+
+func TestClock(t *testing.T) {
+	s := DefaultSchedule()
+	for _, c := range []struct {
+		now  time.Time
+		want Status
+	}{{at(25, 17, 59, 0), Working}, {at(25, 18, 0, 0), Done}, {at(26, 15, 0, 0), DayOff}} {
+		if got, _ := s.At(c.now); got != c.want {
+			t.Errorf("%v: %v", c.now, got)
+		}
+	}
+	if HoursMinutes(8280*time.Second) != "2:18" || HoursMinutes(30*time.Second) != "0:01" || MinutesSeconds(25*time.Minute) != "25:00" {
+		t.Error("시간 표시")
+	}
+	if g := MonthDays(at(25, 9, 0, 0)); len(g) != 33 || g[1] != 0 || g[2] != 1 {
+		t.Error("달력", g)
+	}
+}
+
+func run(m *Model, from time.Time, d time.Duration) time.Time {
+	for t := from; t.Before(from.Add(d)); t = t.Add(40 * time.Millisecond) {
+		m.Tick(t)
+	}
+	return from.Add(d)
+}
+
+func TestAutomaticPose(t *testing.T) {
+	now := at(25, 17, 0, 0)
+	m := NewModel("", now)
+	now = run(m, now, 9*time.Minute+58*time.Second)
+	if m.Shown != "bori-sitting" {
+		t.Fatal("10분 전에는 앉아 있어야 한다")
+	}
+	now = run(m, now, 4*time.Second)
+	if m.Shown != "bori-lying" || m.Opacity() != 1 {
+		t.Fatal("10분 뒤에는 엎드린다", m.Shown, m.Opacity())
+	}
+	m.Poke()
+	now = run(m, now, 2*time.Second)
+	if m.Shown != "bori-sitting" {
+		t.Fatal("클릭하면 앉는다")
+	}
+	beeps := 0
+	m.Beep = func() { beeps++ }
+	now = run(m, now, at(25, 18, 0, 3).Sub(now))
+	if m.Shown != "bori-sitting" || m.Notice != "퇴근이다!" || beeps != 1 {
+		t.Fatal("퇴근 알림 중에는 앉아 있다", m.Shown, m.Notice, beeps)
+	}
+	run(m, now, 12*time.Second)
+	if m.Shown != "bori-lying" || m.StatusLine() != "오늘도 수고했어요" {
+		t.Fatal("알림 뒤에는 엎드린다", m.Shown)
+	}
+}
+
+func TestTimerAfterSleep(t *testing.T) {
+	m := NewModel("", at(25, 9, 0, 0))
+	m.StartTimer(5)
+	m.Tick(at(25, 14, 0, 0))
+	if m.Notice != "시간 다 됐어요!" || !m.Timer.IsZero() {
+		t.Error("잠자기 뒤에도 타이머가 끝나야 한다")
+	}
+}
+
+func TestSettings(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "a", "settings.json")
+	m := NewModel(f, at(25, 9, 0, 0))
+	delete(m.Schedule, 5)
+	m.Schedule[1], m.Scale, m.Anchor = 990, 1.2, &[2]int{-300, 900}
+	m.Select("moka")
+	n := NewModel(f, at(25, 9, 0, 0))
+	if _, friday := n.Schedule[5]; friday || n.Schedule[1] != 990 || n.Scale != 1.2 || n.Shown != "moka" || *n.Anchor != [2]int{-300, 900} {
+		t.Errorf("%+v", n.Settings)
+	}
+	os.WriteFile(f, []byte("{broken"), 0o644)
+	if n = NewModel(f, at(25, 9, 0, 0)); n.Character != Auto || len(n.Schedule) != 5 {
+		t.Error("깨진 설정은 기본값으로")
+	}
+}
+
+func TestRenderEveryCharacter(t *testing.T) {
+	s, err := NewScene(resources.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := NewModel("", at(25, 11, 1, 2))
+	for _, c := range Choices[1:] {
+		for _, k := range []float64{0.6, 1, 2.5} {
+			if err := s.Prepare(c.ID, k); err != nil {
+				t.Fatal(err)
+			}
+			m.ShowCalendar = !m.ShowCalendar
+			solid, img := 0, s.Render(m)
+			for i := 0; i < len(img.Pix); i += 4 {
+				p := img.Pix[i : i+4]
+				if p[0] > p[3] || p[1] > p[3] || p[2] > p[3] {
+					t.Fatal("색이 알파보다 클 수 없다", c.ID, p)
+				}
+				if p[3] == 255 {
+					solid++
+				}
+			}
+			if share := float64(solid) / float64(img.W*img.H); share < 0.1 || share > 0.7 {
+				t.Errorf("%s ×%v: 채워진 비율 %.2f", c.ID, k, share)
+			}
+		}
+	}
+}
+
+func BenchmarkFrame(b *testing.B) {
+	s, _ := NewScene(resources.FS)
+	m := NewModel("", at(25, 11, 1, 2))
+	for _, c := range []struct {
+		name string
+		k    float64
+	}{{"100%", 1}, {"200%", 2}} {
+		b.Run(c.name, func(b *testing.B) {
+			s.Prepare("bori-lying", c.k)
+			for b.Loop() {
+				s.Render(m)
+			}
+		})
+	}
+}

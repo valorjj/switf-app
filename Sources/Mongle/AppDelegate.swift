@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         host.onDrag = { [weak self] active in
             guard let self else { return }
             model.isDragging = active
-            if !active { panel.keepOnScreen(); saveAnchor() }
+            if !active { panel.keepOnScreen(); saveAnchor(); model.wakeUp() }
         }
         host.makeMenu = { [weak self] in
             let menu = NSMenu()
@@ -43,6 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.resize() }
         }
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(macDidWake),
+                                                          name: NSWorkspace.didWakeNotification, object: nil)
         #if DEBUG
         let args = CommandLine.arguments
         if args.count == 4, args[1] == "--selfcheck" {
@@ -53,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         #endif
     }
+
+    @objc private func macDidWake() { model.wakeUp() }
 
     func menuNeedsUpdate(_ menu: NSMenu) { fill(menu) }
 

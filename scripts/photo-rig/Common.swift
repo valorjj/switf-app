@@ -97,3 +97,45 @@ func mirrored(_ l: Layer, along edge: [(CGFloat, CGFloat)], up: Bool, depth: Int
     }
     return o
 }
+
+/// 가장자리 안쪽 색을 바깥으로 넓혀, 배경이 비친 테두리를 없애고 윤곽을 다시 그릴 여유를 만든다.
+/// 색은 `reach` 바깥까지 채워지고 알파는 바꾸지 않는다.
+func extendColors(_ l: Layer, inside: Mask, from solid: Float, reach: Double, brighter: Float = 1.06) -> Layer {
+    var o = l
+    let c = context(N), b = c.data!.assumingMemoryBound(to: UInt8.self)
+    for i in 0..<N * N where inside[i] > solid {
+        for q in 0..<3 { b[i * 4 + q] = UInt8(min(1, max(0, l.p[i * 4 + q])) * 255) }
+        b[i * 4 + 3] = 255
+    }
+    let near = read(blurred(c, reach)), far = read(blurred(c, reach * 2.6))
+    for i in 0..<N * N where inside[i] <= solid {
+        let n = near.p[i * 4 + 3] > 0.03 ? near : far
+        guard n.p[i * 4 + 3] > 0.004 else { continue }
+        let k = 1 - step(solid - 0.3, solid, inside[i]), here = l.p[i * 4 + 3] > 0.9
+        for q in 0..<3 {
+            let e = n.p[i * 4 + q], c = here ? min(l.p[i * 4 + q], e * brighter) : e
+            o.p[i * 4 + q] += (c - o.p[i * 4 + q]) * (here ? k : 1)
+        }
+    }
+    return o
+}
+/// 자동으로 딴 윤곽의 잔 굴곡을 없앤다
+func smoothAlpha(_ c: CGContext, _ sigma: Double) -> Mask { depth(c, sigma).map { step(0.5, 0.78, $0) } }
+
+/// 윤곽을 따라 바깥으로 살짝 누운 짧은 털. side는 진행 방향의 어느 쪽이 바깥인지(+1 왼쪽, -1 오른쪽)
+func fringe(_ c: CGContext, _ edge: [(CGFloat, CGFloat)], side: CGFloat, length: CGFloat, seed: UInt64) {
+    var r = seed
+    func random(_ a: CGFloat, _ b: CGFloat) -> CGFloat { r ^= r << 13; r ^= r >> 7; r ^= r << 17; return a + (b - a) * CGFloat(r % 10007) / 10007 }
+    for i in 0..<edge.count - 1 {
+        let a = edge[max(0, i - 1)], b = edge[i], d = edge[i + 1], e = edge[min(edge.count - 1, i + 2)]
+        for _ in 0..<Int(hypot(d.0 - b.0, d.1 - b.1) / 1.5) {
+            let t = random(0, 1), t2 = t * t, t3 = t2 * t
+            func at(_ p: CGFloat, _ q: CGFloat, _ s: CGFloat, _ u: CGFloat) -> CGFloat { 0.5 * (2 * q + (s - p) * t + (2 * p - 5 * q + 4 * s - u) * t2 + (3 * q - p - 3 * s + u) * t3) }
+            func slope(_ p: CGFloat, _ q: CGFloat, _ s: CGFloat, _ u: CGFloat) -> CGFloat { 0.5 * ((s - p) + 2 * (2 * p - 5 * q + 4 * s - u) * t + 3 * (3 * q - p - 3 * s + u) * t2) }
+            let x = at(a.0, b.0, d.0, e.0), y = at(a.1, b.1, d.1, e.1), dir = atan2(slope(a.1, b.1, d.1, e.1), slope(a.0, b.0, d.0, e.0)) + side * random(0.12, 0.5), n = length * random(0.4, 1)
+            c.setLineWidth(random(1.4, 2.6)); c.setAlpha(random(0.2, 0.65))
+            c.move(to: CGPoint(x: x - cos(dir) * 7, y: y - sin(dir) * 7)); c.addLine(to: CGPoint(x: x + cos(dir) * n, y: y + sin(dir) * n)); c.strokePath()
+        }
+    }
+    c.setAlpha(1)
+}

@@ -25,6 +25,8 @@ final class AppModel: ObservableObject {
     /// 자세가 바뀔 때 화면 전환 효과를 입힌다.
     var onTransition: ((@escaping () -> Void) -> Void)?
     private var shown = ""
+    /// 이 시각부터 10분이 지나면 엎드린다.
+    var sittingSince = Date()
     private let defaults = UserDefaults.standard
     private var noticeUntil = Date.distantPast
     private var ticker: Timer?
@@ -34,7 +36,8 @@ final class AppModel: ObservableObject {
             .flatMap { try? JSONDecoder().decode(WorkSchedule.self, from: $0) } ?? WorkSchedule()
         let saved = defaults.double(forKey: "scale")
         scale = saved == 0 ? 1 : min(1.6, max(0.6, saved))
-        select(defaults.string(forKey: "character") ?? CharacterStore.autoID)
+        let choice = defaults.string(forKey: "character") ?? CharacterStore.autoID
+        select(CharacterStore.choices().contains { $0.id == choice } ? choice : CharacterStore.autoID)
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -43,14 +46,19 @@ final class AppModel: ObservableObject {
         ticker = t
     }
 
+    /// 다시 앉아서 10분을 새로 센다.
+    func wakeUp() { sittingSince = Date() }
+
     func select(_ id: String) {
+        wakeUp()
         selection = id
         defaults.set(id, forKey: "character")
         show(id == CharacterStore.autoID ? automaticID : id)
     }
 
     private var automaticID: String {
-        CharacterStore.id(for: .automatic(for: schedule.status(at: now), celebrating: notice != nil))
+        CharacterStore.id(for: .automatic(for: schedule.status(at: now), celebrating: notice != nil,
+                                          sittingFor: now.timeIntervalSince(sittingSince)))
     }
 
     private func show(_ id: String) {
@@ -68,11 +76,13 @@ final class AppModel: ObservableObject {
 
     func poke() {
         showsCalendar.toggle()
+        wakeUp()
         pokedAt = Date()
         happyUntil = max(happyUntil, Date().addingTimeInterval(2.5))
     }
 
     func startTimer(minutes: Int) {
+        wakeUp()
         countdown = Countdown(seconds: Double(minutes) * 60, from: Date())
         showsCalendar = false
     }
@@ -108,6 +118,7 @@ final class AppModel: ObservableObject {
 
     private func celebrate(_ text: String) {
         notice = text
+        wakeUp()
         showsCalendar = false
         noticeUntil = now.addingTimeInterval(12)
         happyUntil = noticeUntil

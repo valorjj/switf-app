@@ -20,12 +20,16 @@ private func date(_ d: Int, _ h: Int, _ m: Int) -> Date {
 
 @Test func automaticPose() {
     let s = WorkSchedule()
-    func pose(_ d: Int, _ h: Int, _ m: Int, _ celebrating: Bool = false) -> Pose {
-        .automatic(for: s.status(at: date(d, h, m), calendar: cal), celebrating: celebrating)
+    func pose(_ d: Int, _ h: Int, _ m: Int, _ celebrating: Bool = false, sat: TimeInterval = 0) -> Pose {
+        .automatic(for: s.status(at: date(d, h, m), calendar: cal), celebrating: celebrating, sittingFor: sat)
     }
     #expect(pose(25, 17, 59) == .sitting)
     #expect(pose(25, 18, 0, true) == .sitting)
     #expect(pose(25, 18, 1) == .lying)
+    #expect(pose(25, 9, 0, sat: 599) == .sitting)
+    #expect(pose(25, 9, 0, sat: 600) == .lying)
+    #expect(pose(25, 9, 0, true, sat: 9000) == .sitting)
+    #expect(pose(26, 20, 0, sat: 600) == .lying) // 쉬는 날도 10분 뒤에는 눕는다
     #expect(pose(26, 20, 0) == .sitting) // 쉬는 날
     #expect(pose(28, 0, 0) == .sitting) // 다음 근무일이 되면 다시 앉는다
 }

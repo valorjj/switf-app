@@ -1,0 +1,84 @@
+//go:build windows
+
+package main
+
+import (
+	"fmt"
+	"image/png"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	"unsafe"
+)
+
+// selfCheck는 실제 윈도우에서 창을 띄워 점검하고 결과를 폴더에 남긴다. 실패 수를 돌려준다.
+func selfCheck(dir string) int {
+	w, failed := &win, 0
+	var log strings.Builder
+	check := func(name string, ok bool) {
+		state := "PASS"
+		if !ok {
+			state = "FAIL"
+			failed++
+		}
+		fmt.Fprintln(&log, state, name)
+	}
+	send := func(msg uintptr) { pSendMessage.Call(w.hwnd, msg, 0, 0) }
+	run := func(d time.Duration) {
+		for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+			send(wmTimer)
+		}
+	}
+	shot := func(name string) {
+		if f, err := os.Create(filepath.Join(dir, name+".png")); err == nil {
+			png.Encode(f, w.scene.Render(w.model).Image())
+			f.Close()
+		}
+	}
+	bounds := func() (r rect) {
+		pGetWindowRect.Call(w.hwnd, uintptr(unsafe.Pointer(&r)))
+		return
+	}
+	onScreen := func() bool {
+		r := bounds()
+		a, _ := w.monitor(r)
+		return r.left >= a.left && r.top >= a.top && r.right <= a.right && r.bottom <= a.bottom
+	}
+	style, _, _ := pGetWindowLongPtr.Call(w.hwnd, ^uintptr(19))
+	check("always on top", style&exTopmost != 0)
+	check("transparent, not in taskbar", style&exLayered != 0 && style&exToolWindow != 0)
+	check("icon in exe", w.icon != 0)
+	check("paints", w.paint())
+	run(300 * time.Millisecond)
+	check("on screen", onScreen())
+	shot("1-sitting")
+
+	send(wmLButtonDown)
+	send(wmLButtonUp)
+	check("click opens calendar", w.model.ShowCalendar)
+	run(900 * time.Millisecond)
+	shot("2-calendar")
+
+	before := bounds()
+	w.model.Schedule[int(time.Now().Weekday())] = 23*60 + 59
+	w.model.WakeUp()
+	run(time.Second)
+	w.model.SittingSince = time.Now().Add(-601 * time.Second)
+	run(1200 * time.Millisecond)
+	check("lies down after 10 minutes", w.model.Shown == "bori-lying" && onScreen())
+	shot("3-lying")
+	send(wmLButtonDown)
+	send(wmLButtonUp)
+	run(1200 * time.Millisecond)
+	check("sits up in the same place", w.model.Shown == "bori-sitting" && bounds() == before)
+
+	w.anchor = point{-90000, -90000}
+	check("returns on screen", w.layout() == nil && w.paint() && onScreen())
+	w.model.Timer = time.Now().Add(100 * time.Millisecond)
+	run(400 * time.Millisecond)
+	check("timer notice", w.model.Notice != "")
+	shot("4-notice")
+	os.WriteFile(filepath.Join(dir, "result.txt"), []byte(log.String()), 0o644)
+	return failed
+}

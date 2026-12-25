@@ -33,26 +33,3 @@ func oval(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> CGPath {
     CGPath(ellipseIn: CGRect(x: x - rx, y: y - ry, width: rx * 2, height: ry * 2), transform: nil)
 }
 func stroke(_ c: CGContext, _ p: CGPath, _ w: CGFloat = 8) { c.setLineWidth(w); c.addPath(p); c.strokePath() }
-
-func gradient(_ c: CGContext, _ p: CGPath, _ colors: [CGColor], _ stops: [CGFloat], from: CGPoint, to: CGPoint) {
-    c.saveGState(); c.addPath(p); c.clip()
-    let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: colors as CFArray, locations: stops)!
-    c.drawLinearGradient(g, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-    c.restoreGState()
-}
-func radial(_ c: CGContext, _ p: CGPath, _ colors: [CGColor], _ stops: [CGFloat], center: CGPoint, radius: CGFloat) {
-    c.saveGState(); c.addPath(p); c.clip()
-    let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: colors as CFArray, locations: stops)!
-    c.drawRadialGradient(g, startCenter: center, startRadius: 0, endCenter: center, endRadius: radius, options: .drawsAfterEndLocation)
-    c.restoreGState()
-}
-/// 가장자리가 부드럽게 번지는 도형. 도형은 화면 밖에 그리고 그림자만 남긴다.
-/// 그림자의 거리와 번짐은 배율·반전을 따르지 않으므로 직접 곱한다.
-func soft(_ c: CGContext, _ p: CGPath, _ color: CGColor, blur: CGFloat) {
-    let k = c.ctm.a
-    c.saveGState()
-    c.setShadow(offset: CGSize(width: 3000 * k, height: 0), blur: blur * abs(k), color: color)
-    var t = CGAffineTransform(translationX: -3000, y: 0)
-    c.addPath(p.copy(using: &t)!); c.setFillColor(CGColor(gray: 0, alpha: 1)); c.fillPath()
-    c.restoreGState()
-}

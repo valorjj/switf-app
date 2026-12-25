@@ -1,4 +1,4 @@
-// 오리지널 캐릭터의 파츠 PNG를 만든다: swift run AssetGen Resources/Characters/<moka|shami> <미리보기.png>
+// 오리지널 캐릭터의 파츠 PNG를 만든다: swift run AssetGen Resources/Characters/moka <미리보기.png>
 import AppKit
 
 let args = CommandLine.arguments
@@ -15,7 +15,7 @@ func mirrored(_ c: CGContext, _ d: (CGContext) -> Void) {
 }
 func bothSides(_ c: CGContext, _ d: (CGContext) -> Void) { d(c); mirrored(c, d) }
 
-let mokaParts: [(String, CGImage)] = [
+let parts: [(String, CGImage)] = [
     ("tail", canvas { c in
         let tail = path(365, 520, [[450, 560, 560, 510, 555, 400], [552, 330, 500, 300, 470, 335], [500, 400, 440, 450, 360, 455]])
         shape(c, tail, fur, stroke: false)
@@ -65,7 +65,6 @@ let mokaParts: [(String, CGImage)] = [
         stroke(c, m, 7)
     }),
 ]
-let parts = out.lastPathComponent == "shami" ? shamiParts() : mokaParts
 func write(_ i: CGImage, _ u: URL) throws { try NSBitmapImageRep(cgImage: i).representation(using: .png, properties: [:])!.write(to: u) }
 for (n, i) in parts { try write(i, out.appendingPathComponent("\(n).png")) }
 

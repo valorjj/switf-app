@@ -1,5 +1,5 @@
 // 엎드린 자세. 좌표는 바닥에 엎드린 사진(2000×1333) 기준이다.
-// swiftc -O scripts/photo-rig/Common.swift scripts/photo-rig/Lying/main.swift -o /tmp/rig && /tmp/rig <사진> Resources/Characters/shami-lying
+// swiftc -O scripts/photo-rig/Common.swift scripts/photo-rig/Lying/main.swift -o /tmp/rig && /tmp/rig <사진> Resources/Characters/bori-lying
 import AppKit
 
 N = 1840; X0 = 50; Y0 = -712; OUT = 1200
@@ -20,8 +20,10 @@ for i in 0..<N * N where cat.p[i * 4 + 3] > 0 {
     if k > 0, near.p[i * 4 + 3] > 0.004 {
         for q in 0..<3 { let c = cat.p[i * 4 + q]; cat.p[i * 4 + q] += (min(c, near.p[i * 4 + q] * 1.12 + 0.01) - c) * k }
     }
-    cat.p[i * 4 + 3] = step(0.35, 0.95, cat.p[i * 4 + 3])
 }
+cat = extendColors(cat, inside: inside, from: 0.93, reach: 9)
+let edge = smoothAlpha(base, 4.5)
+for i in 0..<N * N { cat.p[i * 4 + 3] = edge[i] }
 
 // 2. 귀
 let earL: Points = [(1352, 250), (1360, 205), (1366, 150), (1395, 106), (1430, 104), (1466, 133), (1492, 175), (1512, 214), (1503, 236), (1470, 246), (1430, 262), (1395, 280), (1362, 284)]

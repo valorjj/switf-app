@@ -1,7 +1,7 @@
 # 파츠 리깅 가이드
 
 캐릭터를 부위별 PNG로 나누고, 부위마다 회전 중심과 움직임을 적는 방식이다.
-`Resources/Characters/moka`(기본)와 `shami`(머리 관절 포함)가 완성된 예시다.
+`Resources/Characters/moka`(기본)와 `bori-lying`(머리·꼬리 관절 포함)이 완성된 예시다.
 
 ## 1. 파츠 나누기
 Procreate, Photoshop, Figma처럼 레이어가 있는 도구를 쓴다.

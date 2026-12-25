@@ -1,5 +1,5 @@
 // 앉은 자세. 좌표는 정면 사진(1333×2000) 기준이다.
-// swiftc -O scripts/photo-rig/Common.swift scripts/photo-rig/Sitting/main.swift -o /tmp/rig && /tmp/rig <사진> Resources/Characters/shami-photo
+// swiftc -O scripts/photo-rig/Common.swift scripts/photo-rig/Sitting/main.swift -o /tmp/rig && /tmp/rig <사진> Resources/Characters/bori-sitting
 import AppKit
 
 N = 1760; X0 = -202; Y0 = 55; OUT = 900
@@ -25,8 +25,22 @@ for i in 0..<N * N where cat.p[i * 4 + 3] > 0 {
     let r = cat.p[i * 4], g = cat.p[i * 4 + 1], b = cat.p[i * 4 + 2]
     cat.p[i * 4 + 1] += (max(min(g, r * 0.935), r * 0.86) - g) * k
     cat.p[i * 4 + 2] += (max(min(b, r * 0.86), r * 0.78) - b) * k
-    if i / N + Y0 > 1640 { for q in 0..<3 { cat.p[i * 4 + q] += (min(cat.p[i * 4 + q], [0.24, 0.215, 0.205][q]) - cat.p[i * 4 + q]) * k * k } } // 바닥 쪽은 어두운 꼬리색
 }
+cat = extendColors(cat, inside: inside, from: 0.93, reach: 13)
+
+// 몸의 윤곽은 사진에서 자동으로 딴 선 대신 직접 그린 곡선을 쓴다
+let back: [(CGFloat, CGFloat)] = [(579, 589), (572, 665), (563, 736), (537, 792), (501, 847), (470, 909), (443, 978), (419, 1049), (398, 1118), (379, 1188), (364, 1259), (355, 1329), (356, 1393), (368, 1456), (382, 1510), (387, 1547)]
+let flank: [(CGFloat, CGFloat)] = [(1066, 589), (1080, 665), (1085, 738), (1082, 813), (1080, 886), (1084, 958), (1090, 1034), (1094, 1111), (1094, 1187), (1089, 1263), (1078, 1339), (1063, 1409), (1041, 1470), (1012, 1526), (981, 1571), (950, 1601), (934, 1630)]
+let floor: [(CGFloat, CGFloat)] = [(940, 1660), (942, 1707), (929, 1749), (896, 1767), (795, 1772), (690, 1777), (584, 1781), (479, 1763), (387, 1739), (319, 1712), (279, 1679), (264, 1644), (284, 1606), (310, 1573), (342, 1558)]
+let behindHead: [(CGFloat, CGFloat)] = [(579, 524), (598, 480), (719, 454), (842, 448), (960, 454), (1051, 480), (1071, 524)]
+let bodyShape = mask(1.6) { c in
+    c.addPath(spline(behindHead + flank + floor + back.reversed())); c.fillPath()
+    fringe(c, back, side: 1, length: 9, seed: 71); fringe(c, flank, side: -1, length: 9, seed: 72)
+    fringe(c, floor, side: -1, length: 5, seed: 73)
+}
+let headAlpha = smoothAlpha(base, 6)
+for i in 0..<N * N { cat.p[i * 4 + 3] = headAlpha[i] }
+
 // 3. 귀
 let earL: [(CGFloat, CGFloat)] = [(560, 60), (640, 55), (700, 110), (768, 186), (742, 222), (700, 250), (660, 285), (622, 312), (585, 300), (570, 180)]
 let earR: [(CGFloat, CGFloat)] = [(1115, 60), (1040, 55), (975, 110), (904, 186), (930, 220), (965, 245), (1005, 275), (1042, 308), (1085, 296), (1105, 180)]
@@ -48,12 +62,7 @@ save(times(times(cat, headMask), gone, invert: true), "head")
 // 5. 몸통: 머리 뒤는 가슴 털로, 꼬리 뒤는 다리 털로 채운다
 let tailTop: [(CGFloat, CGFloat)] = [(385, 1606), (430, 1622), (483, 1632), (540, 1642), (590, 1640), (640, 1624), (700, 1606), (760, 1600), (820, 1606), (850, 1625)]
 var body = mirrored(cat, along: jaw.map { ($0.0, $0.1 + 6) }, up: true, depth: 150, jump: 10)
-let neck = mask(10) { c in
-    let p = CGMutablePath(); p.addPath(spline([(596, 600), (610, 520), (680, 470), (830, 450), (985, 470), (1058, 520), (1074, 600)], closed: false))
-    p.addLine(to: CGPoint(x: 1300, y: 640)); p.addLine(to: CGPoint(x: 1300, y: 2000)); p.addLine(to: CGPoint(x: 100, y: 2000)); p.addLine(to: CGPoint(x: 100, y: 640))
-    p.closeSubpath(); c.addPath(p); c.fillPath()
-}
-body = times(body, neck)
+for i in 0..<N * N { body.p[i * 4 + 3] = bodyShape[i] }
 let legs = mirrored(cat, along: tailTop, up: false, depth: 62, jump: 6)
 let under = mask(5) { c in
     c.addPath(spline(tailTop.map { ($0.0, $0.1 - 8) } + tailTop.reversed().map { ($0.0, $0.1 + 48) })); c.fillPath()
@@ -64,7 +73,9 @@ save(body, "body")
 // 6. 꼬리: 왼쪽 굽이를 축으로 끝이 까딱인다
 let tail = area([(330, 1535), (376, 1560), (392, 1602), (450, 1624), (540, 1640), (592, 1638), (645, 1621), (705, 1603), (765, 1598), (815, 1612), (840, 1650), (826, 1690), (780, 1722),
                  (690, 1778), (580, 1812), (400, 1780), (260, 1730), (225, 1650), (270, 1560)], 7)
-save(times(cat, tail), "tail")
+var tailLayer = cat
+for i in 0..<N * N { tailLayer.p[i * 4 + 3] = bodyShape[i] * tail[i] }
+save(tailLayer, "tail")
 
 // 7. 감은 눈: 눈 아래 털을 옮겨 덮고 감은 선을 그린다
 var lid = Layer(p: [Float](repeating: 0, count: N * N * 4))

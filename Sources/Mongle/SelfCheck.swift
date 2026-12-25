@@ -55,20 +55,26 @@ enum SelfCheck {
         model.select(CharacterStore.autoID)
         await wait(1.8)
         let before = panel.frame
-        check("auto sits before work ends", model.character?.id == "shami-photo")
+        check("auto sits before work ends", model.character?.id == "bori-sitting")
         model.schedule.minutes[today] = 0
         await wait(2)
-        check("auto lies down after work", model.character?.id == "shami-lying" && panel.alphaValue == 1)
+        check("auto lies down after work", model.character?.id == "bori-lying" && panel.alphaValue == 1)
         check("lying pose on screen", NSScreen.screens.contains { $0.frame.contains(panel.frame) })
         shot(host, "auto-lying")
         model.schedule.minutes[today] = 23 * 60 + 59
         await wait(2)
-        check("auto sits again in place", model.character?.id == "shami-photo" && panel.frame == before)
+        check("auto sits again in place", model.character?.id == "bori-sitting" && panel.frame == before)
+        model.sittingSince = Date().addingTimeInterval(-601)
+        await wait(2)
+        check("lies down after 10 minutes", model.character?.id == "bori-lying")
+        model.poke()
+        await wait(2)
+        check("click makes it sit up", model.character?.id == "bori-sitting" && panel.frame == before)
         model.schedule = saved
         model.showsCalendar = true
-        model.select("shami-lying")
+        model.select("bori-lying")
         await wait(0.4)
-        shot(host, "pose-shami-lying-calendar")
+        shot(host, "pose-bori-lying-calendar")
         model.select(CharacterStore.defaultID)
         let settings = NSHostingView(rootView: SettingsView(model: model, state: SettingsState()))
         settings.frame = NSRect(x: 0, y: 0, width: 400, height: 600)
