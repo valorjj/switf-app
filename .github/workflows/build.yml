@@ -1,0 +1,67 @@
+# main에 올리면 두 운영체제에서 빌드하고 점검한다. v로 시작하는 태그를 올리면 릴리스까지 만든다.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./... && go test ./...
+        shell: bash
+      - run: ./scripts/build-windows.sh
+        shell: bash
+      - name: Run the real app on Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force check | Out-Null
+          $p = Start-Process dist/Mongle.exe -ArgumentList '--selfcheck', 'check' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'timed out' }
+          Get-Content check/result.txt
+          if ($p.ExitCode -ne 0) { throw "failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Mongle.exe
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - run: ./scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/Mongle.zip
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: built
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp Resources/Fonts/Gaegu-OFL.txt built/windows/
+          (cd built/windows && zip -q ../../Mongle-windows.zip Mongle.exe Gaegu-OFL.txt)
+          mv built/mac/Mongle.zip Mongle-mac.zip
+          gh release create "$GITHUB_REF_NAME" Mongle-windows.zip Mongle-mac.zip \
+            --verify-tag --title "몽글 $GITHUB_REF_NAME" --notes-file docs/release-notes.md

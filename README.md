@@ -8,6 +8,8 @@
 
 ## 설치
 
+**내려받기:** [윈도우](https://github.com/valorjj/switf-app/releases/latest/download/Mongle-windows.zip) · [macOS](https://github.com/valorjj/switf-app/releases/latest/download/Mongle-mac.zip)
+
 ### 윈도우 10, 11
 1. `Mongle-windows.zip`의 압축을 풀고 `Mongle.exe`를 원하는 폴더에 둔 뒤 실행한다. 설치 과정은 없다.
 2. "Windows의 PC 보호" 창이 나오면 **추가 정보 → 실행**을 누른다. 서명하지 않은 앱이라 나오는 안내다.
@@ -16,13 +18,15 @@
 지울 때는 종료한 뒤 `Mongle.exe`와 `%AppData%\Mongle` 폴더를 지운다.
 
 ### macOS 14 이상
-1. `Mongle.zip`의 압축을 풀고 앱을 **응용 프로그램** 폴더로 옮긴다.
+1. `Mongle-mac.zip`의 압축을 풀고 앱을 **응용 프로그램** 폴더로 옮긴다.
 2. 앱을 한 번 연다. 확인할 수 없다는 경고가 나오면 닫는다.
 3. **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**를 누른다. 처음 한 번만 하면 된다.
 
 ## 빌드
 - macOS: `./scripts/build.sh` → `dist/Mongle.app`, `dist/Mongle.zip` (Xcode 불필요)
 - 윈도우: `./scripts/build-windows.sh` → `dist/Mongle.exe` (Go 1.24 이상, Mac에서도 빌드됨)
+
+`v0.2.0`처럼 v로 시작하는 태그를 push하면 GitHub가 빌드하고 점검해 릴리스를 올린다.
 
 캐릭터 만들기는 [docs/rigging.md](docs/rigging.md)를 본다. 직접 만든 캐릭터 불러오기는 macOS에서만 된다.
 

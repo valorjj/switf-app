@@ -7,6 +7,6 @@ go run ./windows/syso windows/rsrc_windows_amd64.syso
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist/Mongle.exe ./windows
 if command -v ditto >/dev/null; then
   rm -f dist/Mongle-windows.zip
-  (cd dist && zip -q -X Mongle-windows.zip Mongle.exe)
+  zip -q -X -j dist/Mongle-windows.zip dist/Mongle.exe Resources/Fonts/Gaegu-OFL.txt # 글꼴 라이선스를 함께 전달
 fi
 ls -lh dist/Mongle.exe
