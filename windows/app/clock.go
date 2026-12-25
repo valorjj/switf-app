@@ -42,14 +42,14 @@ const (
 // 누리는 눕거나 자는 사진이 없어서 언제나 앉아 있는다.
 func Pose(pet string, s Status, celebrating bool, sat time.Duration) string {
 	switch {
-	case celebrating || pet != "bori":
+	case celebrating || pet == Nuri:
 		return pet + "-sitting"
 	case sat >= SleepAfter:
-		return "bori-sleeping"
+		return pet + "-sleeping"
 	case s == Done || sat >= RestAfter:
-		return "bori-lying"
+		return pet + "-lying"
 	}
-	return "bori-sitting"
+	return pet + "-sitting"
 }
 
 func HoursMinutes(d time.Duration) string {

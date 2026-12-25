@@ -1,0 +1,12 @@
+{
+  "name": "애옹이 (앉음)",
+  "joints": {"head": {"anchor": [0.6075, 0.3387], "motion": {"degrees": 1.6, "period": 5.6}}},
+  "parts": [
+    {"image": "tail.png", "anchor": [0.4140, 0.8226], "motion": {"degrees": 5, "period": 2.8}},
+    {"image": "body.png"},
+    {"image": "head.png", "joint": "head"},
+    {"image": "ear-left.png", "anchor": [0.5376, 0.1344], "motion": {"degrees": 4, "period": 0.5, "rest": 4.3}, "joint": "head"},
+    {"image": "ear-right.png", "anchor": [0.6828, 0.1452], "motion": {"degrees": -4, "period": 0.5, "rest": 5.9, "phase": 1.4}, "joint": "head"},
+    {"image": "eyes-closed.png", "show": ["blink", "happy"], "joint": "head"}
+  ]
+}

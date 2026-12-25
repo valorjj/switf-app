@@ -15,27 +15,29 @@ enum CharacterStore {
     /// 시간에 따라 자세를 바꾸는 항목. 값은 설정에 저장되므로 바꾸지 않는다.
     static let autoID = "auto"
     static let nuriID = "nuri"
-    static func isAuto(_ id: String) -> Bool { id == autoID || id == nuriID }
+    static let aeongID = "aeong"
+    static func isAuto(_ id: String) -> Bool { [autoID, nuriID, aeongID].contains(id) }
 
     /// 고른 항목이 어느 동물인지. 직접 불러온 캐릭터는 nil이고 산책하지 않는다.
     static func pet(_ id: String) -> String? {
         if id == autoID || id.hasPrefix("bori-") { return "bori" }
-        return id.hasPrefix(nuriID) ? "nuri" : nil
+        return [nuriID, aeongID].first { id.hasPrefix($0) }
     }
     static func isWalking(_ id: String?) -> Bool { id?.hasSuffix("-walking") == true }
     static func walkingID(_ id: String) -> String? { pet(id).map { $0 + "-walking" } }
 
     /// 누리는 눕거나 자는 사진이 없어서 언제나 앉아 있는다.
     static func id(for pose: Pose, of id: String) -> String {
-        guard pet(id) == "bori" else { return "nuri-sitting" }
+        let pet = pet(id) ?? "bori"
+        if pet == nuriID { return "nuri-sitting" }
         switch pose {
-        case .sitting: return "bori-sitting"
-        case .lying: return "bori-lying"
-        case .sleeping: return "bori-sleeping"
+        case .sitting: return pet + "-sitting"
+        case .lying: return pet + "-lying"
+        case .sleeping: return pet + "-sleeping"
         }
     }
     static func choices() -> [(id: String, name: String, removable: Bool)] {
-        [(autoID, "보리", false), (nuriID, "누리", false)] + list().filter { !isWalking($0.id) && $0.id != "nuri-sitting" }
+        [(autoID, "보리", false), (aeongID, "애옹이", false), (nuriID, "누리", false)] + list().filter { !isWalking($0.id) && $0.id != "nuri-sitting" }
     }
     private static let builtIn = Theme.resources.appendingPathComponent("Characters")
     private static let imported = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

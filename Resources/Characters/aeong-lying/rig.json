@@ -1,0 +1,15 @@
+{
+  "name": "애옹이 (엎드림)",
+  "scale": 1.35,
+  "top": 0.33,
+  "bubble": "left",
+  "joints": {"head": {"anchor": [0.3269, 0.6051], "motion": {"degrees": 1.6, "period": 6.2}}},
+  "parts": [
+    {"image": "body.png"},
+    {"image": "tail.png", "anchor": [0.8654, 0.7526], "motion": {"degrees": 2.6, "period": 1.6, "rest": 2.4}},
+    {"image": "head.png", "joint": "head"},
+    {"image": "ear-left.png", "anchor": [0.2468, 0.4321], "motion": {"degrees": 4, "period": 0.5, "rest": 4.3}, "joint": "head"},
+    {"image": "ear-right.png", "anchor": [0.3846, 0.4417], "motion": {"degrees": -4, "period": 0.5, "rest": 5.9, "phase": 1.4}, "joint": "head"},
+    {"image": "eyes-closed.png", "show": ["blink", "happy"], "joint": "head"}
+  ]
+}

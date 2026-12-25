@@ -60,8 +60,8 @@ func save(_ l: Layer, _ name: String) {
 func step(_ a: Float, _ b: Float, _ x: Float) -> Float { let t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 /// 사진에서 고양이만 오려 작업 영역에 놓는다
-func cutout() -> CGContext {
-    let photo = NSImage(contentsOfFile: args[1])!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+func cutout(_ path: String = args[1]) -> CGContext {
+    let photo = NSImage(contentsOfFile: path)!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
     let request = VNGenerateForegroundInstanceMaskRequest(), handler = VNImageRequestHandler(cgImage: photo)
     try! handler.perform([request])
     let found = request.results!.first!
@@ -160,4 +160,100 @@ func closedEye(_ l: inout Layer, _ cat: Layer, eye: Points, from: (Int, Int), li
         }
         l.p[i * 4 + 3] = max(cover[i], ink[i])
     }
+}
+/// 앞에 놓인 파츠(머리, 꼬리)가 가리던 곳을 둘레의 털색으로 덮는다. 파츠가 움직일 때만 가장자리에 살짝 보인다
+func covered(_ l: Layer, _ hole: Mask, reach: Double) -> Layer {
+    var o = l
+    let c = context(N), b = c.data!.assumingMemoryBound(to: UInt8.self)
+    for i in 0..<N * N where l.p[i * 4 + 3] > 0.95 && hole[i] < 0.02 {
+        for q in 0..<3 { b[i * 4 + q] = UInt8(min(1, max(0, l.p[i * 4 + q])) * 255) }
+        b[i * 4 + 3] = 255
+    }
+    let near = read(blurred(c, reach)), far = read(blurred(c, reach * 4))
+    for i in 0..<N * N where hole[i] > 0 {
+        let n = near.p[i * 4 + 3] > 0.03 ? near : far
+        guard n.p[i * 4 + 3] > 0.004 else { continue }
+        for q in 0..<3 { o.p[i * 4 + q] += (n.p[i * 4 + q] - o.p[i * 4 + q]) * hole[i] }
+    }
+    return o
+}
+/// 밝기를 올리고(power < 1) 채널마다 색을 맞춘다. 사진마다 다른 조명을 한 고양이처럼 보이게 한다
+func toned(_ l: Layer, power: Float, gain: [Float], bluest: Float = 9) -> Layer {
+    var o = l
+    for i in 0..<N * N where l.p[i * 4 + 3] > 0 {
+        let v = l.p[i * 4] * 0.3 + l.p[i * 4 + 1] * 0.6 + l.p[i * 4 + 2] * 0.1, k = v > 0.004 ? pow(v, power) / v : 1
+        for q in 0..<3 { o.p[i * 4 + q] = min(1, l.p[i * 4 + q] * k * gain[q]) }
+        // 털에 비친 파란빛은 같은 밝기의 털색으로 바꾼다
+        let w = (o.p[i * 4] + o.p[i * 4 + 1]) / 2, blue = step(bluest, bluest * 1.25, o.p[i * 4 + 2] / max(0.004, w))
+        if blue > 0 { for q in 0..<3 { o.p[i * 4 + q] += (w * [1.13, 0.94, 0.72][q] - o.p[i * 4 + q]) * blue } }
+    }
+    return o
+}
+func printTone(_ l: Layer) {
+    var s = [Float](repeating: 0, count: 3), n: Float = 0
+    for i in 0..<N * N where l.p[i * 4 + 3] > 0.95 { for q in 0..<3 { s[q] += l.p[i * 4 + q] }; n += 1 }
+    print("평균 털색", s.map { ($0 / n * 1000).rounded() / 1000 })
+}
+func image(_ l: Layer) -> CGImage {
+    let c = context(N), b = c.data!.assumingMemoryBound(to: UInt8.self)
+    for i in 0..<N * N { let a = min(1, max(0, l.p[i * 4 + 3])); b[i * 4 + 3] = UInt8(a * 255); for q in 0..<3 { b[i * 4 + q] = UInt8(min(1, max(0, l.p[i * 4 + q])) * a * 255) } }
+    return c.makeImage()!
+}
+/// 다른 사진에서 오린 파츠를 옮겨 붙인다. 지금 작업 영역(X0, Y0)의 점 p가 target 영역의 점 to에 놓인다. 각도는 시계 방향
+func placed(_ l: Layer, _ p: (CGFloat, CGFloat), to: (CGFloat, CGFloat), target: (Int, Int), scale: CGFloat, degrees: CGFloat = 0, flip: Bool = false) -> Layer {
+    let c = context(N); c.interpolationQuality = .high
+    c.translateBy(x: to.0 - CGFloat(target.0), y: CGFloat(N + target.1) - to.1); c.rotate(by: -degrees * .pi / 180); c.scaleBy(x: flip ? -scale : scale, y: scale)
+    c.translateBy(x: CGFloat(X0) - p.0, y: p.1 - CGFloat(N + Y0)); c.draw(image(l), in: CGRect(x: 0, y: 0, width: N, height: N))
+    return read(c)
+}
+/// 감은 눈: 눈 둘레 털색으로 눈꺼풀을 만들고 감은 선을 긋는다
+func eyelid(_ l: inout Layer, _ cat: Layer, eye: Points, line: Points, width: CGFloat) {
+    let cover = mask(width * 0.7) { c in c.addPath(spline(eye)); c.setLineWidth(width * 2.6); c.drawPath(using: .fillStroke) }
+    let hole = mask(1) { c in c.addPath(spline(eye)); c.setLineWidth(width * 4.4); c.drawPath(using: .fillStroke) }
+    let ink = mask(width * 0.22) { c in c.addPath(spline(line, closed: false)); c.setLineWidth(width); c.strokePath() }
+    let shade = mask(width * 1.3) { c in c.addPath(spline(line, closed: false)); c.setLineWidth(width * 2.4); c.strokePath() }
+    let fur = covered(cat, hole, reach: Double(width) * 1.6), hair = detail(cat, Double(width) * 0.8), up = Int(width * 9)
+    for i in 0..<N * N where cover[i] > 0 || ink[i] > 0 {
+        let grain = 1 + max(-0.35, min(0.35, hair[max(0, i - up * N)] - 1)) // 눈 위쪽의 털결을 입힌다
+        for q in 0..<3 {
+            var v = fur.p[i * 4 + q] * 0.80 * grain
+            v *= 1 - 0.30 * shade[i]; v += ([0.10, 0.07, 0.05][q] - v) * ink[i] * 0.95
+            l.p[i * 4 + q] = v
+        }
+        l.p[i * 4 + 3] = max(cover[i], ink[i])
+    }
+}
+func brightness(_ l: Layer, _ i: Int) -> Float { l.p[i * 4] * 0.3 + l.p[i * 4 + 1] * 0.6 + l.p[i * 4 + 2] * 0.1 }
+/// 둘레보다 얼마나 밝은지(1이 같음). 털결만 뽑아 다른 곳에 입힐 때 쓴다
+func detail(_ l: Layer, _ sigma: Double) -> Mask {
+    var solid = l; for i in 0..<N * N { solid.p[i * 4 + 3] = l.p[i * 4 + 3] > 0.5 ? 1 : 0 }
+    let c = context(N); c.draw(image(solid), in: CGRect(x: 0, y: 0, width: N, height: N))
+    let soft = read(blurred(c, sigma))
+    return (0..<N * N).map { solid.p[$0 * 4 + 3] > 0 && soft.p[$0 * 4 + 3] > 0.9 ? (brightness(l, $0) + 0.02) / (brightness(soft, $0) + 0.02) : 1 }
+}
+/// 밝기 분포와, 밝기마다의 털색을 기준 사진에 맞춘다. 어두운 데서 찍은 사진의 얼룩진 색이 사라진다
+func matched(_ l: Layer, like r: Layer, amount: Float = 1) -> Layer {
+    let B = 256
+    func histogram(_ l: Layer) -> [Float] {
+        var h = [Float](repeating: 0, count: B), n: Float = 0
+        for i in 0..<N * N where l.p[i * 4 + 3] > 0.95 { h[min(B - 1, Int(brightness(l, i) * Float(B)))] += 1; n += 1 }
+        for b in 1..<B { h[b] += h[b - 1] }
+        return h.map { $0 / n }
+    }
+    let a = histogram(l), b = histogram(r)
+    var to = [Float](repeating: 0, count: B), k = 0
+    for i in 0..<B { while k < B - 1, b[k] < a[i] { k += 1 }; to[i] = (Float(k) + 0.5) / Float(B) }
+    var color = [[Float]](repeating: [0, 0, 0, 0], count: B)
+    for i in 0..<N * N where r.p[i * 4 + 3] > 0.95 {
+        let v = min(B - 1, Int(brightness(r, i) * Float(B)))
+        for d in max(0, v - 5)...min(B - 1, v + 5) { for q in 0..<3 { color[d][q] += r.p[i * 4 + q] }; color[d][3] += brightness(r, i) }
+    }
+    var o = l
+    for i in 0..<N * N where l.p[i * 4 + 3] > 0 {
+        let v = min(Float(B) - 1.001, brightness(l, i) * Float(B)), j = Int(v), f = v - Float(j)
+        let t = to[j] + (to[min(B - 1, j + 1)] - to[j]) * f, c = color[min(B - 1, Int(t * Float(B)))]
+        guard c[3] > 0 else { continue }
+        for q in 0..<3 { o.p[i * 4 + q] += (min(1, c[q] / c[3] * t) - o.p[i * 4 + q]) * amount }
+    }
+    return o
 }

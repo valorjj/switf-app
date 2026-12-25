@@ -20,24 +20,31 @@ type Settings struct {
 
 // 시간에 따라 자세를 바꾸는 항목. 값은 설정에 저장되므로 바꾸지 않는다.
 const (
-	Auto = "auto"
-	Nuri = "nuri"
+	Auto  = "auto"
+	Nuri  = "nuri"
+	Aeong = "aeong"
 )
 
 // Pet은 고른 항목이 어느 동물인지 알려 준다.
 func (m *Model) Pet() string {
-	if strings.HasPrefix(m.Character, Nuri) {
-		return "nuri"
+	for _, pet := range []string{Nuri, Aeong} {
+		if strings.HasPrefix(m.Character, pet) {
+			return pet
+		}
 	}
 	return "bori"
 }
 
-func (m *Model) isAuto() bool  { return m.Character == Auto || m.Character == Nuri }
+func (m *Model) isAuto() bool {
+	return m.Character == Auto || m.Character == Nuri || m.Character == Aeong
+}
 func (m *Model) Walking() bool { return strings.HasSuffix(m.Shown, "-walking") }
 
 // Choices는 메뉴에 보이는 캐릭터 순서다.
 var Choices = []struct{ ID, Name string }{
-	{Auto, "보리"}, {Nuri, "누리"}, {"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"}, {"bori-sleeping", "보리 (잠)"},
+	{Auto, "보리"}, {Aeong, "애옹이"}, {Nuri, "누리"},
+	{"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"}, {"bori-sleeping", "보리 (잠)"},
+	{"aeong-sitting", "애옹이 (앉음)"}, {"aeong-lying", "애옹이 (엎드림)"}, {"aeong-sleeping", "애옹이 (잠)"},
 }
 
 type Model struct {

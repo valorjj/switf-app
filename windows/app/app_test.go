@@ -122,6 +122,31 @@ func TestNuri(t *testing.T) {
 	}
 }
 
+func TestAeong(t *testing.T) {
+	now := at(25, 11, 0, 0)
+	m := NewModel("", now)
+	m.NoStrolls = true
+	m.Select(Aeong)
+	for _, c := range []struct {
+		wait time.Duration
+		want string
+	}{{time.Second, "aeong-sitting"}, {11 * time.Minute, "aeong-lying"}, {20 * time.Minute, "aeong-sleeping"}} {
+		now = run(m, now, c.wait)
+		if m.Shown != c.want {
+			t.Fatal(c.want, m.Shown)
+		}
+	}
+	m.Room = func() (float64, float64) { return 0, 700 }
+	m.Poke()
+	now = run(m, now, 3*time.Second)
+	m.ShowCalendar = false
+	m.StartStroll()
+	run(m, now, 3*time.Second)
+	if m.Shown != "aeong-walking" {
+		t.Fatal("애옹이도 산책한다", m.Shown)
+	}
+}
+
 func TestTimerAfterSleep(t *testing.T) {
 	m := NewModel("", at(25, 9, 0, 0))
 	m.StartTimer(5)
@@ -154,7 +179,7 @@ func TestRenderEveryCharacter(t *testing.T) {
 	}
 	m := NewModel("", at(25, 11, 1, 2))
 	dirs, _ := resources.FS.ReadDir("Characters")
-	if len(dirs) != 6 {
+	if len(dirs) != 10 {
 		t.Fatal("캐릭터 수", len(dirs))
 	}
 	for _, d := range dirs {

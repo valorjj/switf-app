@@ -1,0 +1,29 @@
+{
+  "name": "애옹이 (산책)",
+  "scale": 1.35,
+  "top": 0.41,
+  "breath": 0.5,
+  "tilt": 0.4,
+  "bubble": "right",
+  "joints": {
+    "hind-far": {"anchor": [0.2500, 0.7619], "motion": {"degrees": 13, "period": 1.15, "phase": 0.575, "gait": "hip", "bias": -4}},
+    "hind-near": {"anchor": [0.3611, 0.7619], "motion": {"degrees": 13, "period": 1.15, "phase": 0.0, "gait": "hip", "bias": 4}},
+    "fore-far": {"anchor": [0.6627, 0.7976], "motion": {"degrees": 12, "period": 1.15, "phase": 0.8625, "gait": "hip", "bias": 0}},
+    "fore-near": {"anchor": [0.6246, 0.7976], "motion": {"degrees": 12, "period": 1.15, "phase": 0.2875, "gait": "hip", "bias": 0}},
+    "head": {"anchor": [0.6825, 0.6429], "motion": {"degrees": 1.4, "period": 1.15, "gait": "sway"}}
+  },
+  "parts": [
+    {"image": "hind-far-lower.png", "anchor": [0.2492, 0.8508], "motion": {"degrees": 30, "period": 1.15, "phase": 0.575, "gait": "knee"}, "joint": "hind-far"},
+    {"image": "hind-far-upper.png", "joint": "hind-far"},
+    {"image": "fore-far-lower.png", "anchor": [0.6627, 0.8849], "motion": {"degrees": 34, "period": 1.15, "phase": 0.8625, "gait": "knee"}, "joint": "fore-far"},
+    {"image": "fore-far-upper.png", "joint": "fore-far"},
+    {"image": "tail.png", "anchor": [0.2341, 0.4762], "motion": {"degrees": 5, "period": 2.3}},
+    {"image": "body.png"},
+    {"image": "hind-near-lower.png", "anchor": [0.3770, 0.8556], "motion": {"degrees": 30, "period": 1.15, "phase": 0.0, "gait": "knee"}, "joint": "hind-near"},
+    {"image": "hind-near-upper.png", "joint": "hind-near"},
+    {"image": "fore-near-lower.png", "anchor": [0.6246, 0.8929], "motion": {"degrees": 34, "period": 1.15, "phase": 0.2875, "gait": "knee"}, "joint": "fore-near"},
+    {"image": "fore-near-upper.png", "joint": "fore-near"},
+    {"image": "head.png", "joint": "head"},
+    {"image": "eyes-closed.png", "show": ["blink", "happy"], "joint": "head"}
+  ]
+}
