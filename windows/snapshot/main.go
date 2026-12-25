@@ -22,7 +22,7 @@ func main() {
 	draw.Draw(out, out.Bounds(), image.NewUniform(color.RGBA{153, 191, 204, 255}), image.Point{}, draw.Src)
 	draw.Draw(out, image.Rect(1050, 0, 1700, 700), image.NewUniform(color.RGBA{28, 28, 28, 255}), image.Point{}, draw.Src)
 	x := 0
-	for i, id := range []string{"bori-sitting", "bori-lying", "bori-sitting", "moka"} {
+	for i, id := range []string{"bori-sitting", "bori-lying", "bori-sitting", "bori-lying"} {
 		m := app.NewModel("", time.Date(2026, 12, 25, 11, 1, 2, 0, time.Local))
 		if i == 1 || i == 2 {
 			m.Poke()

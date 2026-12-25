@@ -30,7 +30,8 @@
 
 캐릭터 만들기는 [docs/rigging.md](docs/rigging.md)를 본다. 직접 만든 캐릭터 불러오기는 macOS에서만 된다.
 
-## 출처
+## 라이선스와 출처
+- 코드: [MIT](LICENSE)
+- 보리 이미지: MIT에서 제외한다. [LICENSE-images.md](LICENSE-images.md)를 따른다
 - 보리: 직접 키우는 고양이의 사진으로 만들었다
-- 모카: 오리지널 캐릭터
 - 글꼴: [Gaegu](Resources/Fonts/Gaegu-OFL.txt) (SIL Open Font License 1.1)

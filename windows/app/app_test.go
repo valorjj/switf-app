@@ -78,9 +78,9 @@ func TestSettings(t *testing.T) {
 	m := NewModel(f, at(25, 9, 0, 0))
 	delete(m.Schedule, 5)
 	m.Schedule[1], m.Scale, m.Anchor = 990, 1.2, &[2]int{-300, 900}
-	m.Select("moka")
+	m.Select("bori-lying")
 	n := NewModel(f, at(25, 9, 0, 0))
-	if _, friday := n.Schedule[5]; friday || n.Schedule[1] != 990 || n.Scale != 1.2 || n.Shown != "moka" || *n.Anchor != [2]int{-300, 900} {
+	if _, friday := n.Schedule[5]; friday || n.Schedule[1] != 990 || n.Scale != 1.2 || n.Shown != "bori-lying" || *n.Anchor != [2]int{-300, 900} {
 		t.Errorf("%+v", n.Settings)
 	}
 	os.WriteFile(f, []byte("{broken"), 0o644)

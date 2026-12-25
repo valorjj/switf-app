@@ -7,7 +7,6 @@ let package = Package(
     targets: [
         .target(name: "MongleCore"),
         .executableTarget(name: "Mongle", dependencies: ["MongleCore"]),
-        .executableTarget(name: "AssetGen"),
         .testTarget(name: "MongleCoreTests", dependencies: ["MongleCore"]),
     ],
     swiftLanguageModes: [.v5]

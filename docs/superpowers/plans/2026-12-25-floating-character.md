@@ -1,7 +1,7 @@
 # 몽글 Implementation Plan
 
 **Goal:** 귀·꼬리·표정이 따로 움직이는 플로팅 캐릭터 앱
-**Architecture:** MongleCore(순수 로직) ← Mongle(AppKit 패널 + SwiftUI), AssetGen(기본 캐릭터 PNG 생성)
+**Architecture:** MongleCore(순수 로직) ← Mongle(AppKit 패널 + SwiftUI)
 **Spec:** ../specs/2026-12-25-floating-character-design.md
 
 ## Review Focus
@@ -14,7 +14,7 @@
 ## Tasks
 - [x] 1. `WorkSchedule.status(at:calendar:)`, `Countdown`, `MonthGrid` + 테스트
 - [x] 2. `Rig.load(from:)`, `Motion.angle(at:)`, `Rig.expression(at:happy:)` + 테스트
-- [x] 3. AssetGen: 모카 파츠 PNG, rig.json, 아이콘
+- [x] 3. 기본 캐릭터 파츠 PNG, rig.json, 아이콘
 - [x] 4. FloatingPanel, CharacterView, BubbleView, 메뉴, 설정
 - [x] 5. scripts/build.sh: 유니버설 .app, ad-hoc 서명, zip
 - [x] 6. 실행 확인

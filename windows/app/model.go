@@ -19,7 +19,7 @@ const Auto = "auto"
 
 // Choices는 메뉴에 보이는 캐릭터 순서다.
 var Choices = []struct{ ID, Name string }{
-	{Auto, "보리 (자동)"}, {"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"}, {"moka", "모카"},
+	{Auto, "보리 (자동)"}, {"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"},
 }
 
 type Model struct {
