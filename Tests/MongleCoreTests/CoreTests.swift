@@ -1,0 +1,73 @@
+import Foundation
+import Testing
+@testable import MongleCore
+
+private let cal: Calendar = {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "Asia/Seoul")!
+    return c
+}()
+private func date(_ d: Int, _ h: Int, _ m: Int) -> Date {
+    cal.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h, minute: m))!
+}
+
+@Test func workStatus() {
+    let s = WorkSchedule()
+    #expect(s.status(at: date(25, 15, 42), calendar: cal) == .remaining(8280))
+    #expect(s.status(at: date(25, 18, 0), calendar: cal) == .done)
+    #expect(s.status(at: date(26, 15, 0), calendar: cal) == .dayOff)
+}
+
+@Test func formatting() {
+    #expect(Format.hoursMinutes(8280) == "2:18")
+    #expect(Format.hoursMinutes(30) == "0:01")
+    #expect(Format.minutesSeconds(1500) == "25:00")
+}
+
+@Test func countdownSurvivesSleep() {
+    let now = date(25, 9, 0)
+    let c = Countdown(seconds: 300, from: now)
+    #expect(c.remaining(at: now.addingTimeInterval(60)) == 240)
+    #expect(c.isFinished(at: now.addingTimeInterval(9000)))
+    #expect(c.remaining(at: now.addingTimeInterval(9000)) == 0)
+}
+
+@Test func monthGrid() {
+    let g = MonthGrid.days(for: date(25, 9, 0), calendar: cal)
+    #expect(g.count == 33)
+    #expect(g[1] == nil && g[2] == 1) // 2026-12-01은 화요일
+}
+
+@Test func motionRests() {
+    let twitch = Motion(degrees: 10, period: 1, rest: 3)
+    #expect(twitch.angle(at: 2) == 0)
+    #expect(abs(twitch.angle(at: 0.2)) > 1)
+    #expect(abs(Motion(degrees: 8, period: 2).angle(at: 0.5) - 8) < 0.001)
+    #expect(Motion(degrees: 8, period: 0).angle(at: 1) == 0)
+}
+
+@Test func expressions() {
+    let full = Rig(name: "a", parts: [Part(image: "b.png", show: [.blink]), Part(image: "h.png", show: [.happy])])
+    #expect(full.expression(at: 2, happy: true) == .happy)
+    #expect(full.expression(at: 0.05, happy: false) == .blink)
+    #expect(full.expression(at: 2, happy: false) == .normal)
+    #expect(Rig(name: "a", parts: [Part(image: "x.png")]).expression(at: 0, happy: true) == .normal)
+}
+
+@Test func rigLoading() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    #expect(throws: RigError.missingRig) { try Rig.load(from: dir) }
+    func write(_ image: String) throws {
+        try JSONEncoder().encode(Rig(name: "t", parts: [Part(image: image)]))
+            .write(to: dir.appendingPathComponent("rig.json"))
+    }
+    try write("none.png")
+    #expect(throws: RigError.badPart("none.png")) { try Rig.load(from: dir) }
+    try write("../x.png")
+    #expect(throws: RigError.badPart("../x.png")) { try Rig.load(from: dir) }
+    try Data([1]).write(to: dir.appendingPathComponent("ok.png"))
+    try write("ok.png")
+    #expect(try Rig.load(from: dir).name == "t")
+}
