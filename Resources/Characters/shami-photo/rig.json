@@ -1,0 +1,13 @@
+{
+  "name": "샤미 (사진)",
+  "joints": {"head": {"anchor": [0.5875, 0.304], "motion": {"degrees": 1.6, "period": 6.0}}},
+  "parts": [
+    {"image": "body.png"},
+    {"image": "tail.png", "anchor": [0.2852, 0.9148], "motion": {"degrees": -1.9, "period": 1.1, "rest": 2.2}},
+    {"image": "head.png", "joint": "head"},
+    {"image": "ear-left.png", "anchor": [0.4983, 0.1193], "motion": {"degrees": 4, "period": 0.5, "rest": 3.9}, "joint": "head"},
+    {"image": "ear-right.png", "anchor": [0.6773, 0.1165], "motion": {"degrees": -4, "period": 0.5, "rest": 5.4, "phase": 1.4}, "joint": "head"},
+    {"image": "eyes-closed.png", "show": ["blink", "happy"], "joint": "head"},
+    {"image": "whiskers.png", "anchor": [0.5875, 0.2642], "motion": {"degrees": 1.2, "period": 0.5, "rest": 4.6, "phase": 2.0}, "joint": "head"}
+  ]
+}

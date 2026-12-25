@@ -32,21 +32,31 @@ public struct Part: Codable, Equatable {
     public var motion: Motion?
     /// 이 파츠가 보이는 표정. 생략하면 항상 보인다.
     public var show: [Expression]?
+    /// 함께 움직이는 관절 이름. 예: 귀, 눈, 입이 모두 "head"를 따라간다.
+    public var joint: String?
 
-    public init(image: String, anchor: [Double]? = nil, motion: Motion? = nil, show: [Expression]? = nil) {
-        self.image = image; self.anchor = anchor; self.motion = motion; self.show = show
+    public init(image: String, anchor: [Double]? = nil, motion: Motion? = nil, show: [Expression]? = nil, joint: String? = nil) {
+        self.image = image; self.anchor = anchor; self.motion = motion; self.show = show; self.joint = joint
     }
     public func isVisible(in e: Expression) -> Bool { show?.contains(e) ?? true }
 }
 
+/// 여러 파츠를 한꺼번에 돌리는 관절.
+public struct Joint: Codable, Equatable {
+    public var anchor: [Double]
+    public var motion: Motion
+    public init(anchor: [Double], motion: Motion) { self.anchor = anchor; self.motion = motion }
+}
+
 public enum RigError: LocalizedError, Equatable {
-    case missingRig, unreadable, empty, badPart(String)
+    case missingRig, unreadable, empty, badPart(String), badJoint(String)
     public var errorDescription: String? {
         switch self {
         case .missingRig: "폴더 안에 rig.json이 없습니다."
         case .unreadable: "rig.json 형식이 올바르지 않습니다."
         case .empty: "rig.json에 파츠가 없습니다."
         case .badPart(let n): "파츠를 읽을 수 없습니다: \(n)"
+        case .badJoint(let n): "관절 설정이 올바르지 않습니다: \(n)"
         }
     }
 }
@@ -55,7 +65,17 @@ public enum RigError: LocalizedError, Equatable {
 public struct Rig: Codable, Equatable {
     public var name: String
     public var parts: [Part]
-    public init(name: String, parts: [Part]) { self.name = name; self.parts = parts }
+    public var joints: [String: Joint]?
+    /// 기본 크기에 곱하는 배율. 옆으로 긴 자세를 크게 보일 때 쓴다.
+    public var scale: Double?
+    /// 캔버스 위쪽의 빈 비율(0~1). 말풍선이 캐릭터 가까이 붙게 한다.
+    public var top: Double?
+    /// 말풍선을 붙일 쪽. 머리가 한쪽에 치우친 자세에 쓰고, 없으면 가운데다.
+    public var bubble: Side?
+    public enum Side: String, Codable { case left, right }
+    public init(name: String, parts: [Part], joints: [String: Joint]? = nil) {
+        self.name = name; self.parts = parts; self.joints = joints
+    }
 
     public static func load(from folder: URL) throws -> Rig {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent("rig.json"))
@@ -68,7 +88,15 @@ public struct Rig: Codable, Equatable {
                   FileManager.default.fileExists(atPath: folder.appendingPathComponent(p.image).path)
             else { throw RigError.badPart(p.image) }
         }
+        for (n, j) in rig.joints ?? [:] where j.anchor.count != 2 { throw RigError.badJoint(n) }
+        for n in rig.parts.compactMap(\.joint) where rig.joints?[n] == nil { throw RigError.badJoint(n) }
         return rig
+    }
+
+    /// 캐릭터가 차지하는 크기. 잘못된 값은 쓸 수 있는 범위로 맞춘다.
+    public func size(base: Double) -> (width: Double, height: Double) {
+        let side = base * min(2, max(0.5, scale ?? 1))
+        return (side, side * (1 - min(0.9, max(0, top ?? 0))))
     }
 
     public func expression(at t: Double, happy: Bool) -> Expression {

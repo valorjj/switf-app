@@ -11,7 +11,11 @@ struct LoadedCharacter {
 
 /// 기본 캐릭터와 사용자가 불러온 캐릭터. 불러온 것은 이 Mac에만 저장된다.
 enum CharacterStore {
-    static let defaultID = "moka"
+    static let defaultID = "shami-photo"
+    /// 퇴근시간에 따라 앉은 자세와 엎드린 자세를 오가는 항목
+    static let autoID = "auto"
+    static func id(for pose: Pose) -> String { pose == .lying ? "shami-lying" : "shami-photo" }
+    static func choices() -> [(id: String, name: String, removable: Bool)] { [(autoID, "샤미 (자동)", false)] + list() }
     private static let builtIn = Theme.resources.appendingPathComponent("Characters")
     private static let imported = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Mongle/Characters")

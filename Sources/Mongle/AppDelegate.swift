@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let panel = FloatingPanel()
     private var statusItem: NSStatusItem?
     private var settings: NSWindow?
+    private var anchor = NSPoint.zero
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let host = WidgetHostingView(rootView: WidgetView(model: model))
@@ -15,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         host.onDrag = { [weak self] active in
             guard let self else { return }
             model.isDragging = active
-            if !active { panel.keepOnScreen(); savePosition() }
+            if !active { panel.keepOnScreen(); saveAnchor() }
         }
         host.makeMenu = { [weak self] in
             let menu = NSMenu()
@@ -23,13 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return menu
         }
         panel.contentView = host
-        resize()
         let area = NSScreen.main?.visibleFrame ?? .zero
-        let saved = UserDefaults.standard.string(forKey: "position").map(NSPointFromString)
-        panel.setFrameOrigin(saved ?? NSPoint(x: area.maxX - panel.frame.width - 20, y: area.minY + 20))
-        panel.keepOnScreen()
+        anchor = UserDefaults.standard.string(forKey: "anchor").map(NSPointFromString)
+            ?? NSPoint(x: area.maxX - model.baseSize.width * model.scale / 2 - 20, y: area.minY + 20)
+        resize()
         panel.orderFrontRegardless()
         model.onResize = { [weak self] in self?.resize() }
+        model.onTransition = { [weak self] change in self?.fade(change) }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: "몽글")
@@ -40,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.panel.keepOnScreen() }
+            MainActor.assumeIsolated { self?.resize() }
         }
         #if DEBUG
         let args = CommandLine.arguments
@@ -55,15 +56,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) { fill(menu) }
 
+    /// 사용자가 둔 자리(아래 가운데)를 기준으로 크기를 맞춘다. 화면 끝에서 밀려나도 기준은 그대로다.
     private func resize() {
-        let size = NSSize(width: WidgetView.baseSize.width * model.scale, height: WidgetView.baseSize.height * model.scale)
-        let old = panel.frame
-        panel.setFrame(NSRect(x: old.midX - size.width / 2, y: old.minY, width: size.width, height: size.height), display: true)
-        if panel.isVisible { panel.keepOnScreen(); savePosition() }
+        let size = NSSize(width: model.baseSize.width * model.scale, height: model.baseSize.height * model.scale)
+        panel.setFrame(NSRect(x: anchor.x - size.width / 2, y: anchor.y, width: size.width, height: size.height), display: true)
+        panel.keepOnScreen()
     }
 
-    private func savePosition() {
-        UserDefaults.standard.set(NSStringFromPoint(panel.frame.origin), forKey: "position")
+    private func saveAnchor() {
+        anchor = NSPoint(x: panel.frame.midX, y: panel.frame.minY)
+        UserDefaults.standard.set(NSStringFromPoint(anchor), forKey: "anchor")
+    }
+
+    private func fade(_ change: @escaping () -> Void) {
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.35; panel.animator().alphaValue = 0 }) { [panel] in
+            MainActor.assumeIsolated {
+                change()
+                NSAnimationContext.runAnimationGroup { $0.duration = 0.35; panel.animator().alphaValue = 1 }
+            }
+        }
     }
 
     private func fill(_ menu: NSMenu) {
@@ -81,8 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if model.countdown != nil { _ = add("타이머 취소", to: menu, #selector(cancelTimer)) }
         menu.addItem(.separator())
         let sub = NSMenu()
-        for c in CharacterStore.list() {
-            add(c.name, to: sub, #selector(pick(_:)), c.id).state = model.character?.id == c.id ? .on : .off
+        for c in CharacterStore.choices() {
+            add(c.name, to: sub, #selector(pick(_:)), c.id).state = model.selection == c.id ? .on : .off
         }
         let parent = NSMenuItem(title: "캐릭터", action: nil, keyEquivalent: "")
         parent.submenu = sub

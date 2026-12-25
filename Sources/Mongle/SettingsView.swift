@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Xcode 없이 빌드하려고 @State 매크로 대신 쓴다.
 @MainActor
 final class SettingsState: ObservableObject {
-    @Published var characters = CharacterStore.list()
+    @Published var characters = CharacterStore.choices()
     @Published var importing = false
     @Published var error: String?
 }
@@ -21,14 +21,14 @@ struct SettingsView: View {
                 ForEach(state.characters, id: \.id) { c in
                     HStack {
                         Button { model.select(c.id) } label: {
-                            Label(c.name, systemImage: model.character?.id == c.id ? "checkmark.circle.fill" : "circle")
+                            Label(c.name, systemImage: model.selection == c.id ? "checkmark.circle.fill" : "circle")
                         }.buttonStyle(.plain)
                         Spacer()
                         if c.removable {
                             Button("삭제", role: .destructive) {
                                 CharacterStore.remove(c.id)
-                                state.characters = CharacterStore.list()
-                                if model.character?.id == c.id { model.select(CharacterStore.defaultID) }
+                                state.characters = CharacterStore.choices()
+                                if model.selection == c.id { model.select(CharacterStore.autoID) }
                             }
                         }
                     }
@@ -55,7 +55,7 @@ struct SettingsView: View {
         .fileImporter(isPresented: $state.importing, allowedContentTypes: [.image, .folder]) { result in
             do {
                 let id = try CharacterStore.importItem(result.get())
-                state.characters = CharacterStore.list()
+                state.characters = CharacterStore.choices()
                 model.select(id)
                 state.error = nil
             } catch { state.error = error.localizedDescription }

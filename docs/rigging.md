@@ -1,7 +1,7 @@
 # 파츠 리깅 가이드
 
 캐릭터를 부위별 PNG로 나누고, 부위마다 회전 중심과 움직임을 적는 방식이다.
-`Resources/Characters/moka`가 완성된 예시다.
+`Resources/Characters/moka`(기본)와 `shami`(머리 관절 포함)가 완성된 예시다.
 
 ## 1. 파츠 나누기
 Procreate, Photoshop, Figma처럼 레이어가 있는 도구를 쓴다.
@@ -33,6 +33,9 @@ Procreate, Photoshop, Figma처럼 레이어가 있는 도구를 쓴다.
 | `period` | 한 번 움직이는 시간(초) |
 | `rest` | 쉬는 시간(초). 넣으면 가끔 쫑긋, 빼면 계속 살랑살랑 |
 | `phase` | 시작 시점(초). 양쪽 귀를 엇갈리게 할 때 |
+| `joint` | 함께 움직일 관절 이름. `joints`에 `"head": { "anchor": …, "motion": … }`를 정의하고, 머리·귀·눈·입에 `"joint": "head"`를 넣으면 머리 전체가 갸웃한다 |
+| `scale`, `top` | (캐릭터 전체) 크기 배율과 캔버스 위쪽의 빈 비율. 옆으로 긴 자세에 쓴다 |
+| `bubble` | (캐릭터 전체) 말풍선을 붙일 쪽: `left`, `right`. 빼면 가운데 |
 | `show` | 보이는 표정: `normal`, `blink`, `happy`. 빼면 항상 보임 |
 
 `happy`는 클릭, 드래그, 타이머 종료, 퇴근 때 나온다.

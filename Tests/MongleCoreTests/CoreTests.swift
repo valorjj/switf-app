@@ -18,7 +18,21 @@ private func date(_ d: Int, _ h: Int, _ m: Int) -> Date {
     #expect(s.status(at: date(26, 15, 0), calendar: cal) == .dayOff)
 }
 
+@Test func automaticPose() {
+    let s = WorkSchedule()
+    func pose(_ d: Int, _ h: Int, _ m: Int, _ celebrating: Bool = false) -> Pose {
+        .automatic(for: s.status(at: date(d, h, m), calendar: cal), celebrating: celebrating)
+    }
+    #expect(pose(25, 17, 59) == .sitting)
+    #expect(pose(25, 18, 0, true) == .sitting)
+    #expect(pose(25, 18, 1) == .lying)
+    #expect(pose(26, 20, 0) == .sitting) // 쉬는 날
+    #expect(pose(28, 0, 0) == .sitting) // 다음 근무일이 되면 다시 앉는다
+}
+
 @Test func formatting() {
+    #expect(Format.clock(date(25, 11, 1), calendar: cal) == "11:01")
+    #expect(Format.clock(date(25, 0, 5), calendar: cal) == "00:05")
     #expect(Format.hoursMinutes(8280) == "2:18")
     #expect(Format.hoursMinutes(30) == "0:01")
     #expect(Format.minutesSeconds(1500) == "25:00")
@@ -54,6 +68,15 @@ private func date(_ d: Int, _ h: Int, _ m: Int) -> Date {
     #expect(Rig(name: "a", parts: [Part(image: "x.png")]).expression(at: 0, happy: true) == .normal)
 }
 
+@Test func rigSize() {
+    var rig = Rig(name: "a", parts: [Part(image: "x.png")])
+    #expect(rig.size(base: 220) == (220, 220))
+    rig.scale = 1.5; rig.top = 0.5
+    #expect(rig.size(base: 220) == (330, 165))
+    rig.scale = 99; rig.top = 3
+    #expect(rig.size(base: 100).width == 200 && rig.size(base: 100).height > 0)
+}
+
 @Test func rigLoading() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -70,4 +93,7 @@ private func date(_ d: Int, _ h: Int, _ m: Int) -> Date {
     try Data([1]).write(to: dir.appendingPathComponent("ok.png"))
     try write("ok.png")
     #expect(try Rig.load(from: dir).name == "t")
+    try JSONEncoder().encode(Rig(name: "t", parts: [Part(image: "ok.png", joint: "head")]))
+        .write(to: dir.appendingPathComponent("rig.json"))
+    #expect(throws: RigError.badJoint("head")) { try Rig.load(from: dir) }
 }

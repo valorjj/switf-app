@@ -3,7 +3,7 @@ import SwiftUI
 
 final class FloatingPanel: NSPanel {
     init() {
-        super.init(contentRect: NSRect(origin: .zero, size: WidgetView.baseSize),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 240, height: 450),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]

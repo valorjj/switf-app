@@ -42,6 +42,33 @@ enum SelfCheck {
             shot(host, "5-imported")
             CharacterStore.remove(id)
         } catch { check("import image: \(error)", false) }
+        for (id, _, removable) in CharacterStore.list() where !removable {
+            model.select(id)
+            await wait(0.4)
+            check("\(id) fits window", panel.frame.width >= model.figure.width * model.scale && panel.frame.height >= model.figure.height * model.scale)
+            shot(host, "pose-" + id)
+        }
+        // 자동 전환: 퇴근 전 → 퇴근 후 → 다음 날
+        let saved = model.schedule, today = Calendar.current.component(.weekday, from: Date())
+        await wait(max(0, model.happyUntil.timeIntervalSinceNow) + 0.6)
+        model.schedule.minutes[today] = 23 * 60 + 59
+        model.select(CharacterStore.autoID)
+        await wait(1.8)
+        let before = panel.frame
+        check("auto sits before work ends", model.character?.id == "shami-photo")
+        model.schedule.minutes[today] = 0
+        await wait(2)
+        check("auto lies down after work", model.character?.id == "shami-lying" && panel.alphaValue == 1)
+        check("lying pose on screen", NSScreen.screens.contains { $0.frame.contains(panel.frame) })
+        shot(host, "auto-lying")
+        model.schedule.minutes[today] = 23 * 60 + 59
+        await wait(2)
+        check("auto sits again in place", model.character?.id == "shami-photo" && panel.frame == before)
+        model.schedule = saved
+        model.showsCalendar = true
+        model.select("shami-lying")
+        await wait(0.4)
+        shot(host, "pose-shami-lying-calendar")
         model.select(CharacterStore.defaultID)
         let settings = NSHostingView(rootView: SettingsView(model: model, state: SettingsState()))
         settings.frame = NSRect(x: 0, y: 0, width: 400, height: 600)

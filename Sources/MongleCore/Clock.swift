@@ -22,6 +22,15 @@ public struct WorkSchedule: Codable, Equatable {
     }
 }
 
+public enum Pose: Equatable {
+    case sitting, lying
+
+    /// 퇴근시간이 지나면 엎드린다. 알림이 떠 있는 동안에는 앉은 채로 기뻐한다.
+    public static func automatic(for status: WorkStatus, celebrating: Bool) -> Pose {
+        status == .done && !celebrating ? .lying : .sitting
+    }
+}
+
 /// 종료 시각 기준이라 잠자기 후에도 정확하다.
 public struct Countdown: Equatable {
     public let end: Date
@@ -31,6 +40,11 @@ public struct Countdown: Equatable {
 }
 
 public enum Format {
+    /// 24시간제 "HH:mm".
+    public static func clock(_ date: Date, calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    }
     /// 남은 시간 "시:분". 분은 올림.
     public static func hoursMinutes(_ t: TimeInterval) -> String {
         let m = Int((t / 60).rounded(.up))

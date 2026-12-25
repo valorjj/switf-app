@@ -2,7 +2,6 @@ import MongleCore
 import SwiftUI
 
 struct WidgetView: View {
-    static let baseSize = CGSize(width: 230, height: 390)
     @ObservedObject var model: AppModel
 
     var body: some View {
@@ -13,25 +12,36 @@ struct WidgetView: View {
             }
             .background(Bubble().fill(Theme.paper))
             .overlay(Bubble().stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
-            CharacterView(model: model).frame(width: 160, height: 160)
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: bubbleAlignment)
+            CharacterView(model: model)
+                .frame(width: model.figure.width, height: model.figure.width)
+                .frame(height: model.figure.height, alignment: .bottom)
         }
         .foregroundStyle(Theme.ink)
         .padding(6)
-        .frame(width: Self.baseSize.width, height: Self.baseSize.height)
+        .frame(width: model.baseSize.width, height: model.baseSize.height)
         .scaleEffect(model.scale)
-        .frame(width: Self.baseSize.width * model.scale, height: Self.baseSize.height * model.scale)
+        .frame(width: model.baseSize.width * model.scale, height: model.baseSize.height * model.scale)
         .environment(\.locale, Locale(identifier: "ko_KR"))
+    }
+
+    private var bubbleAlignment: Alignment {
+        switch model.character?.rig.bubble {
+        case .left: .leading
+        case .right: .trailing
+        case nil: .center
+        }
     }
 
     private var clock: some View {
         VStack(spacing: 0) {
-            Text(model.now, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+            Text(Format.clock(model.now))
                 .font(Theme.font(32)).monospacedDigit()
             if let line = model.statusLine {
                 Text(line).font(Theme.font(14)).monospacedDigit()
             }
         }
-        .environment(\.locale, Locale(identifier: "en_GB")) // 24시간제
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 18)
     }
 }

@@ -12,6 +12,8 @@ final class AppModel: ObservableObject {
     @Published var pokedAt = Date.distantPast
     @Published var notice: String?
     @Published var character: LoadedCharacter?
+    /// 메뉴에서 고른 항목. 자동이면 실제로 보이는 캐릭터와 다르다.
+    @Published private(set) var selection = CharacterStore.autoID
     @Published var schedule: WorkSchedule {
         didSet { defaults.set(try? JSONEncoder().encode(schedule), forKey: "schedule") }
     }
@@ -20,6 +22,9 @@ final class AppModel: ObservableObject {
     }
 
     var onResize: (() -> Void)?
+    /// 자세가 바뀔 때 화면 전환 효과를 입힌다.
+    var onTransition: ((@escaping () -> Void) -> Void)?
+    private var shown = ""
     private let defaults = UserDefaults.standard
     private var noticeUntil = Date.distantPast
     private var ticker: Timer?
@@ -29,7 +34,7 @@ final class AppModel: ObservableObject {
             .flatMap { try? JSONDecoder().decode(WorkSchedule.self, from: $0) } ?? WorkSchedule()
         let saved = defaults.double(forKey: "scale")
         scale = saved == 0 ? 1 : min(1.6, max(0.6, saved))
-        select(defaults.string(forKey: "character") ?? CharacterStore.defaultID)
+        select(defaults.string(forKey: "character") ?? CharacterStore.autoID)
         let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -39,9 +44,27 @@ final class AppModel: ObservableObject {
     }
 
     func select(_ id: String) {
-        character = CharacterStore.load(id) ?? CharacterStore.load(CharacterStore.defaultID)
-        defaults.set(character?.id, forKey: "character")
+        selection = id
+        defaults.set(id, forKey: "character")
+        show(id == CharacterStore.autoID ? automaticID : id)
     }
+
+    private var automaticID: String {
+        CharacterStore.id(for: .automatic(for: schedule.status(at: now), celebrating: notice != nil))
+    }
+
+    private func show(_ id: String) {
+        shown = id
+        character = CharacterStore.load(id) ?? CharacterStore.load(CharacterStore.defaultID)
+        onResize?()
+    }
+
+    var figure: CGSize {
+        guard let s = character?.rig.size(base: 220) else { return CGSize(width: 220, height: 220) }
+        return CGSize(width: s.width, height: s.height)
+    }
+    /// 배율 1일 때의 창 크기. 위쪽은 달력이 펼쳐질 자리다.
+    var baseSize: CGSize { CGSize(width: max(240, figure.width + 20), height: figure.height + 230) }
 
     func poke() {
         showsCalendar.toggle()
@@ -67,6 +90,20 @@ final class AppModel: ObservableObject {
            now.timeIntervalSince(previous) < 60 {
             celebrate("퇴근이다!")
         }
+        updatePose()
+    }
+
+    /// 자동일 때 자세를 맞춘다. 끌고 있는 동안에는 기다린다.
+    private func updatePose() {
+        guard selection == CharacterStore.autoID, !isDragging else { return }
+        let id = automaticID
+        guard id != shown else { return }
+        shown = id
+        let swap = { [weak self] in
+            guard let self, self.selection == CharacterStore.autoID else { return }
+            self.show(id)
+        }
+        if let onTransition { onTransition(swap) } else { swap() }
     }
 
     private func celebrate(_ text: String) {

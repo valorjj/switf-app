@@ -24,9 +24,12 @@ struct CharacterView: View {
             ForEach(c.rig.parts.indices, id: \.self) { i in
                 let part = c.rig.parts[i]
                 let a = part.anchor ?? [0.5, 0.5]
+                let joint = part.joint.flatMap { c.rig.joints?[$0] }
+                let j = joint?.anchor ?? [0.5, 0.5]
                 Image(nsImage: c.images[i])
                     .resizable().interpolation(.high).scaledToFit()
                     .rotationEffect(.degrees(part.motion?.angle(at: t) ?? 0), anchor: UnitPoint(x: a[0], y: a[1]))
+                    .rotationEffect(.degrees(joint?.motion.angle(at: t) ?? 0), anchor: UnitPoint(x: j[0], y: j[1]))
                     .opacity(part.isVisible(in: face) ? 1 : 0)
             }
         }
