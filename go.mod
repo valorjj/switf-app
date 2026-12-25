@@ -1,3 +1,3 @@
-module mongle
+module bori
 
 go 1.24

@@ -1,0 +1,29 @@
+{
+  "name": "누리 (산책)",
+  "scale": 1.15,
+  "top": 0.12,
+  "breath": 0.5,
+  "tilt": 0.4,
+  "bubble": "right",
+  "joints": {
+    "fore-far": {"anchor": [0.6742, 0.6774], "motion": {"degrees": 13, "period": 0.85, "phase": 0.6375, "gait": "hip", "bias": 24}},
+    "fore-near": {"anchor": [0.4871, 0.7097], "motion": {"degrees": 13, "period": 0.85, "phase": 0.2125, "gait": "hip", "bias": 7}},
+    "hind-far": {"anchor": [0.3065, 0.5903], "motion": {"degrees": 13, "period": 0.85, "phase": 0.425, "gait": "hip", "bias": 10}},
+    "hind-near": {"anchor": [0.1581, 0.5548], "motion": {"degrees": 13, "period": 0.85, "phase": 0.0, "gait": "hip", "bias": -6}},
+    "head": {"anchor": [0.6613, 0.4903], "motion": {"degrees": 1.6, "period": 0.85, "gait": "sway"}}
+  },
+  "parts": [
+    {"image": "fore-far-lower.png", "anchor": [0.791, 0.7968], "motion": {"degrees": 26, "period": 0.85, "phase": 0.6375, "gait": "knee"}, "joint": "fore-far"},
+    {"image": "fore-far-upper.png", "joint": "fore-far"},
+    {"image": "hind-far-lower.png", "anchor": [0.311, 0.7303], "motion": {"degrees": 26, "period": 0.85, "phase": 0.425, "gait": "knee"}, "joint": "hind-far"},
+    {"image": "hind-far-upper.png", "joint": "hind-far"},
+    {"image": "hind-near-lower.png", "anchor": [0.1206, 0.729], "motion": {"degrees": 26, "period": 0.85, "phase": 0.0, "gait": "knee"}, "joint": "hind-near"},
+    {"image": "hind-near-upper.png", "joint": "hind-near"},
+    {"image": "fore-near-lower.png", "anchor": [0.4871, 0.829], "motion": {"degrees": 26, "period": 0.85, "phase": 0.2125, "gait": "knee"}, "joint": "fore-near"},
+    {"image": "fore-near-upper.png", "joint": "fore-near"},
+    {"image": "tail.png", "anchor": [0.1516, 0.3226], "motion": {"degrees": 7, "period": 0.6}},
+    {"image": "body.png"},
+    {"image": "head.png", "joint": "head"},
+    {"image": "eyes-closed.png", "show": ["blink"], "joint": "head"}
+  ]
+}

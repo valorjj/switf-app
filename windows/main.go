@@ -1,6 +1,6 @@
 //go:build windows
 
-// 몽글 윈도우 버전. 그림과 규칙은 app 패키지에 있고, 여기서는 창과 메뉴만 다룬다.
+// 보리 윈도우 버전. 그림과 규칙은 app 패키지에 있고, 여기서는 창과 메뉴만 다룬다.
 package main
 
 import (
@@ -12,8 +12,8 @@ import (
 	"time"
 	"unsafe"
 
-	resources "mongle/Resources"
-	"mongle/windows/app"
+	resources "bori/Resources"
+	"bori/windows/app"
 )
 
 type window struct {
@@ -44,11 +44,11 @@ func main() {
 	check := len(os.Args) == 3 && os.Args[1] == "--selfcheck"
 	file := ""
 	if !check {
-		if _, _, err := pCreateMutex.Call(0, 0, wide("MongleSingleInstance")); err == syscall.ERROR_ALREADY_EXISTS {
+		if _, _, err := pCreateMutex.Call(0, 0, wide("BoriSingleInstance")); err == syscall.ERROR_ALREADY_EXISTS {
 			return
 		}
 		if dir, err := os.UserConfigDir(); err == nil {
-			file = filepath.Join(dir, "Mongle", "settings.json")
+			file = filepath.Join(dir, "Bori", "settings.json")
 		}
 	}
 	scene, err := app.NewScene(resources.FS)
@@ -85,7 +85,7 @@ func (w *window) open() error {
 		w.icon, _, _ = pLoadIcon.Call(0, 32512)
 	}
 	cursor, _, _ := pLoadCursor.Call(0, 32649) // 손 모양
-	name, _ := syscall.UTF16PtrFromString("Mongle")
+	name, _ := syscall.UTF16PtrFromString("Bori")
 	class := wndClass{proc: syscall.NewCallback(proc), instance: instance, icon: w.icon, cursor: cursor, name: name}
 	class.size = uint32(unsafe.Sizeof(class))
 	if r, _, err := pRegisterClassEx.Call(uintptr(unsafe.Pointer(&class))); r == 0 {
@@ -94,7 +94,7 @@ func (w *window) open() error {
 	id, _, _ := pRegisterMessage.Call(wide("TaskbarCreated"))
 	w.taskbar = uint32(id)
 
-	hwnd, _, err := pCreateWindowEx.Call(exLayered|exTopmost|exToolWindow|exNoActivate, uintptr(unsafe.Pointer(name)), wide("몽글"),
+	hwnd, _, err := pCreateWindowEx.Call(exLayered|exTopmost|exToolWindow|exNoActivate, uintptr(unsafe.Pointer(name)), wide("보리"),
 		wsPopup, 0, 0, 1, 1, 0, 0, instance, 0)
 	if hwnd == 0 {
 		return fmt.Errorf("창을 만들지 못했습니다: %w", err)
@@ -165,7 +165,7 @@ func (w *window) paint() bool {
 
 func (w *window) frame() {
 	now := time.Now()
-	if w.model.Tick(now) || w.model.Stroll != nil && w.model.Shown == app.Walking {
+	if w.model.Tick(now) || w.model.Stroll != nil && w.model.Walking() {
 		w.layout()
 	}
 	if now.Sub(w.raised) > 2*time.Second { // 다른 '항상 위' 창에 덮이지 않게
@@ -273,7 +273,7 @@ func proc(hwnd, msg, wParam, lParam uintptr) uintptr {
 func (w *window) tray(action uintptr) {
 	t := trayIcon{hwnd: w.hwnd, id: 1, flags: 1 | 2 | 4, callback: wmTray, icon: w.icon}
 	t.size = uint32(unsafe.Sizeof(t))
-	copy(t.tip[:], syscall.StringToUTF16("몽글"))
+	copy(t.tip[:], syscall.StringToUTF16("보리"))
 	pShellNotifyIcon.Call(action, uintptr(unsafe.Pointer(&t)))
 }
 
@@ -351,7 +351,7 @@ func (w *window) menu() {
 		add(sizes, fmt.Sprintf("%d%%", n), int(m.Scale*100+0.5) == n, func() { m.Scale = float64(n) / 100; m.Save(); w.layout() })
 	}
 	line(root)
-	add(root, "몽글 종료", false, func() { pDestroyWindow.Call(w.hwnd) })
+	add(root, "보리 종료", false, func() { pDestroyWindow.Call(w.hwnd) })
 
 	p := cursor()
 	pSetForegroundWindow.Call(w.hwnd) // 바깥을 눌렀을 때 메뉴가 닫히게

@@ -1,7 +1,7 @@
-# 몽글 Implementation Plan
+# 보리 Implementation Plan
 
 **Goal:** 귀·꼬리·표정이 따로 움직이는 플로팅 캐릭터 앱
-**Architecture:** MongleCore(순수 로직) ← Mongle(AppKit 패널 + SwiftUI)
+**Architecture:** BoriCore(순수 로직) ← Bori(AppKit 패널 + SwiftUI)
 **Spec:** ../specs/2026-12-25-floating-character-design.md
 
 ## Review Focus

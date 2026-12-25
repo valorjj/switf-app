@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Mongle",
+    name: "Bori",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(name: "MongleCore"),
-        .executableTarget(name: "Mongle", dependencies: ["MongleCore"]),
-        .testTarget(name: "MongleCoreTests", dependencies: ["MongleCore"]),
+        .target(name: "BoriCore"),
+        .executableTarget(name: "Bori", dependencies: ["BoriCore"]),
+        .testTarget(name: "BoriCoreTests", dependencies: ["BoriCore"]),
     ],
     swiftLanguageModes: [.v5]
 )

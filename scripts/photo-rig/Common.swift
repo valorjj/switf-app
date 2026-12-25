@@ -139,3 +139,25 @@ func fringe(_ c: CGContext, _ edge: [(CGFloat, CGFloat)], side: CGFloat, length:
     }
     c.setAlpha(1)
 }
+
+typealias Points = [(CGFloat, CGFloat)]
+func polygon(_ p: Points, _ blur: CGFloat) -> Mask {
+    mask(blur) { c in c.move(to: CGPoint(x: p[0].0, y: p[0].1)); for q in p.dropFirst() { c.addLine(to: CGPoint(x: q.0, y: q.1)) }; c.closePath(); c.fillPath() }
+}
+/// 흔들리는 귀처럼 바깥 윤곽이 움직이는 곳에서, 뒤에 남길 그림의 가장자리만 깎는다
+func rim(_ region: Mask, _ inside: Mask) -> Mask { (0..<N * N).map { region[$0] * (1 - step(0.78, 0.97, inside[$0])) } }
+/// 감은 눈: 근처 털을 옮겨 눈을 덮고 선을 긋는다. from은 털을 가져올 곳까지의 거리
+func closedEye(_ l: inout Layer, _ cat: Layer, eye: Points, from: (Int, Int), line: Points, width: CGFloat) {
+    let cover = mask(width * 0.9) { c in c.addPath(spline(eye)); c.setLineWidth(width * 3); c.drawPath(using: .fillStroke) }
+    let ink = mask(width * 0.3) { c in c.addPath(spline(line, closed: false)); c.setLineWidth(width); c.strokePath() }
+    let soft = mask(width) { c in c.addPath(spline(line.map { ($0.0, $0.1 - width) }, closed: false)); c.setLineWidth(width * 1.6); c.strokePath() }
+    for i in 0..<N * N where cover[i] > 0 || ink[i] > 0 {
+        let f = (i + from.1 * N + from.0) * 4
+        for q in 0..<3 {
+            var v = cat.p[f + q]
+            v += (v * 0.72 - v) * soft[i]; v += ([0.16, 0.11, 0.09][q] - v) * ink[i] * 0.92
+            l.p[i * 4 + q] = v
+        }
+        l.p[i * 4 + 3] = max(cover[i], ink[i])
+    }
+}

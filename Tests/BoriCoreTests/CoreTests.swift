@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import MongleCore
+@testable import BoriCore
 
 private let cal: Calendar = {
     var c = Calendar(identifier: .gregorian)

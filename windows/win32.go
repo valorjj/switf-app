@@ -145,7 +145,7 @@ func wide(s string) uintptr {
 }
 
 func fatal(text string) {
-	pMessageBox.Call(0, wide(text), wide("몽글"), 0x10)
+	pMessageBox.Call(0, wide(text), wide("보리"), 0x10)
 }
 
 // surface는 투명도를 가진 창 그림이다.

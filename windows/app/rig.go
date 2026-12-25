@@ -11,7 +11,8 @@ import (
 
 type Motion struct {
 	Degrees, Period, Rest, Phase float64
-	Gait                         string // 걸음: "hip"은 다리 전체, "knee"는 무릎 아래
+	Bias                         float64 // 사진 속 다리가 이미 기울어 있는 만큼 더하는 각도(hip에만 쓴다)
+	Gait                         string  // 걸음: "hip"은 다리 전체, "knee"는 무릎 아래
 }
 
 // Stance는 한 걸음에서 발이 땅을 딛고 있는 비율이다.
@@ -31,9 +32,9 @@ func (m *Motion) Angle(t float64) float64 {
 	lift := (x - Stance) / (1 - Stance) // 발을 들어 앞으로 옮기는 구간에서 0→1
 	switch {
 	case m.Gait == "hip" && lift < 0:
-		return m.Degrees * (2*x/Stance - 1)
+		return m.Bias + m.Degrees*(2*x/Stance-1)
 	case m.Gait == "hip":
-		return m.Degrees * math.Cos(lift*math.Pi)
+		return m.Bias + m.Degrees*math.Cos(lift*math.Pi)
 	case m.Gait == "sway": // 걸음마다 몸통이 살짝 흔들린다
 		return m.Degrees * math.Sin(4*math.Pi*x)
 	case m.Gait == "knee":

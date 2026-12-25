@@ -1,0 +1,14 @@
+{
+  "name": "누리 (앉음)",
+  "joints": {
+    "head": {"anchor": [0.4262, 0.3462], "motion": {"degrees": 2.4, "period": 5}}
+  },
+  "parts": [
+    {"image": "tail.png", "anchor": [0.7646, 0.8], "motion": {"degrees": 8, "period": 0.75}},
+    {"image": "body.png"},
+    {"image": "head.png", "joint": "head"},
+    {"image": "ear-left.png", "anchor": [0.2738, 0.1269], "motion": {"degrees": 3, "period": 0.8, "rest": 3.6}, "joint": "head"},
+    {"image": "ear-right.png", "anchor": [0.5069, 0.1154], "motion": {"degrees": -3, "period": 0.8, "rest": 4.4, "phase": 0.4}, "joint": "head"},
+    {"image": "eyes-closed.png", "show": ["blink", "happy"], "joint": "head"}
+  ]
+}

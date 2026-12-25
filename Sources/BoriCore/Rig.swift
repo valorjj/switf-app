@@ -12,6 +12,8 @@ public struct Motion: Codable, Equatable {
     /// 걸음. hip은 다리 전체를 앞뒤로, knee는 발을 들 때만 무릎 아래를 굽힌다.
     public var gait: Gait?
     public enum Gait: String, Codable { case hip, knee, sway }
+    /// 사진 속 다리가 이미 기울어 있는 만큼 더하는 각도(hip에만 쓴다)
+    public var bias: Double?
     /// 한 걸음에서 발이 땅을 딛고 있는 비율
     public static let stance = 0.65
 
@@ -28,7 +30,7 @@ public struct Motion: Codable, Equatable {
         let x = u / period
         let lift = (x - Self.stance) / (1 - Self.stance) // 발을 옮기는 구간에서 0→1
         switch gait {
-        case .hip: return lift < 0 ? degrees * (2 * x / Self.stance - 1) : degrees * cos(lift * .pi)
+        case .hip: return (bias ?? 0) + (lift < 0 ? degrees * (2 * x / Self.stance - 1) : degrees * cos(lift * .pi))
         case .knee: return degrees * sin(max(0, lift) * .pi)
         case .sway: return degrees * sin(4 * .pi * x) // 걸음마다 몸통이 살짝 흔들린다
         case nil: break

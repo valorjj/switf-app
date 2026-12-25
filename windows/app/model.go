@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -17,14 +18,26 @@ type Settings struct {
 	Anchor    *[2]int // 아래 가운데의 화면 좌표
 }
 
+// 시간에 따라 자세를 바꾸는 항목. 값은 설정에 저장되므로 바꾸지 않는다.
 const (
-	Auto    = "auto"
-	Walking = "bori-walking"
+	Auto = "auto"
+	Nuri = "nuri"
 )
+
+// Pet은 고른 항목이 어느 동물인지 알려 준다.
+func (m *Model) Pet() string {
+	if strings.HasPrefix(m.Character, Nuri) {
+		return "nuri"
+	}
+	return "bori"
+}
+
+func (m *Model) isAuto() bool  { return m.Character == Auto || m.Character == Nuri }
+func (m *Model) Walking() bool { return strings.HasSuffix(m.Shown, "-walking") }
 
 // Choices는 메뉴에 보이는 캐릭터 순서다.
 var Choices = []struct{ ID, Name string }{
-	{Auto, "보리 (자동)"}, {"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"}, {"bori-sleeping", "보리 (잠)"},
+	{Auto, "보리"}, {Nuri, "누리"}, {"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"}, {"bori-sleeping", "보리 (잠)"},
 }
 
 type Model struct {
@@ -90,13 +103,13 @@ func (m *Model) Save() error {
 
 func (m *Model) wanted() string {
 	if m.Stroll != nil {
-		return Walking
+		return m.Pet() + "-walking"
 	}
-	if m.Character != Auto {
+	if !m.isAuto() {
 		return m.Character
 	}
 	s, _ := m.Schedule.At(m.Now)
-	return Pose(s, m.Notice != "", m.Now.Sub(m.SittingSince))
+	return Pose(m.Pet(), s, m.Notice != "", m.Now.Sub(m.SittingSince))
 }
 
 func (m *Model) WakeUp() {
@@ -133,7 +146,7 @@ func (m *Model) WalkTime() float64 {
 // Facing은 걷는 그림이 바라보는 쪽이다. 다른 자세는 언제나 원래 방향이다.
 func (m *Model) Facing() float64 {
 	switch {
-	case m.Shown != Walking:
+	case !m.Walking():
 		return 1
 	case m.Stroll != nil:
 		return m.Stroll.Facing(m.Now)
@@ -146,7 +159,7 @@ func (m *Model) updateStroll() {
 		m.StopStroll()
 	}
 	sat := m.Now.Sub(m.SittingSince)
-	if s, _ := m.Schedule.At(m.Now); m.NoStrolls || m.Stroll != nil || m.Character != Auto || sat < m.nextStroll || sat >= RestAfter ||
+	if s, _ := m.Schedule.At(m.Now); m.NoStrolls || m.Stroll != nil || !m.isAuto() || sat < m.nextStroll || sat >= RestAfter ||
 		s == Done || m.Notice != "" || m.ShowCalendar || m.Dragging {
 		return
 	}

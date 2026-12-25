@@ -8,8 +8,8 @@ import (
 	"image/png"
 	"os"
 
-	resources "mongle/Resources"
-	"mongle/windows/app"
+	resources "bori/Resources"
+	"bori/windows/app"
 )
 
 const manifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

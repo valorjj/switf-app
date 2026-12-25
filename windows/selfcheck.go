@@ -11,7 +11,7 @@ import (
 	"time"
 	"unsafe"
 
-	"mongle/windows/app"
+	"bori/windows/app"
 )
 
 // selfCheck는 실제 윈도우에서 창을 띄워 점검하고 결과를 폴더에 남긴다. 실패 수를 돌려준다.
@@ -84,11 +84,24 @@ func selfCheck(dir string) int {
 	w.model.StartStroll()
 	run(4 * time.Second)
 	moved := bounds().left - before.left
-	check("walks away", w.model.Shown == app.Walking && (moved > 40 || moved < -40) && onScreen())
+	check("walks away", w.model.Shown == "bori-walking" && (moved > 40 || moved < -40) && onScreen())
 	shot("4-walking")
 	w.model.StopStroll()
 	run(1200 * time.Millisecond)
 	check("comes back to the same place", w.model.Shown == "bori-sitting" && bounds() == before)
+
+	w.model.Select(app.Nuri)
+	w.layout()
+	w.model.SittingSince = time.Now().Add(-601 * time.Second)
+	run(time.Second)
+	check("nuri stays sitting", w.model.Shown == "nuri-sitting" && onScreen())
+	shot("5-nuri")
+	w.model.StartStroll()
+	run(3 * time.Second)
+	check("nuri walks", w.model.Shown == "nuri-walking" && onScreen())
+	shot("5-nuri-walking")
+	w.model.Select(app.Auto)
+	w.layout()
 
 	w.anchor = point{-90000, -90000}
 	check("returns on screen", w.layout() == nil && w.paint() && onScreen())

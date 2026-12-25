@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.onTransition = { [weak self] change in self?.fade(change) }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: "몽글")
+        item.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: "보리")
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -126,11 +126,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let parent = NSMenuItem(title: "캐릭터", action: nil, keyEquivalent: "")
         parent.submenu = sub
         menu.addItem(parent)
-        _ = add("산책하기", to: menu, #selector(walkNow))
+        if CharacterStore.pet(model.selection) != nil { add("산책하기", to: menu, #selector(walkNow)) }
         add("가끔 산책하기", to: menu, #selector(toggleStrolls)).state = model.strolls ? .on : .off
         _ = add("설정…", to: menu, #selector(openSettings))
         menu.addItem(.separator())
-        _ = add("몽글 종료", to: menu, #selector(quit))
+        _ = add("보리 종료", to: menu, #selector(quit))
     }
 
     @objc private func timer(_ sender: NSMenuItem) {
@@ -165,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openSettings() {
         if settings == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, state: SettingsState())))
-            w.title = "몽글 설정"
+            w.title = "보리 설정"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()

@@ -22,7 +22,7 @@ SOFTWARE.
 
 ---
 
-The images of the cat "Bori" (Resources/Characters/bori-* and
+The images of the cat "Bori" and the dog "Nuri" (Resources/Characters/* and
 Resources/icon.png) are NOT covered by the license above. See LICENSE-images.md.
 The Gaegu font is licensed separately under the SIL Open Font License 1.1
 (Resources/Fonts/Gaegu-OFL.txt).

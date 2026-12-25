@@ -3,7 +3,6 @@
 import AppKit
 
 N = 1400; X0 = 330; Y0 = 40; OUT = 1000
-typealias Points = [(CGFloat, CGFloat)]
 
 // 1. 배경 제거, 역광 보정, 가장자리에 묻은 나뭇잎 색 지우기
 let base = cutout()

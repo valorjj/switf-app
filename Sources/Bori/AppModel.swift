@@ -1,5 +1,5 @@
 import AppKit
-import MongleCore
+import BoriCore
 import SwiftUI
 
 @MainActor
@@ -68,6 +68,7 @@ final class AppModel: ObservableObject {
     }
 
     private func beginStroll() {
+        guard CharacterStore.pet(selection) != nil else { return }
         let room = roomToWalk()
         // 자세가 바뀌며 나타난 뒤에 걷기 시작한다
         stroll = Stroll(start: Date().addingTimeInterval(0.5), left: room.left, right: room.right)
@@ -83,7 +84,7 @@ final class AppModel: ObservableObject {
 
     /// 걷는 그림이 바라보는 쪽. 다른 자세는 언제나 원래 방향이다.
     func facing(at date: Date) -> Double {
-        character?.id == CharacterStore.walkingID ? stroll?.facing(at: date) ?? lastFacing : 1
+        CharacterStore.isWalking(character?.id) ? stroll?.facing(at: date) ?? lastFacing : 1
     }
 
     func select(_ id: String) {
@@ -94,10 +95,10 @@ final class AppModel: ObservableObject {
     }
 
     private var wantedID: String {
-        if stroll != nil { return CharacterStore.walkingID }
-        if selection != CharacterStore.autoID { return selection }
+        if stroll != nil, let id = CharacterStore.walkingID(selection) { return id }
+        if !CharacterStore.isAuto(selection) { return selection }
         return CharacterStore.id(for: .automatic(for: schedule.status(at: now), celebrating: notice != nil,
-                                          sittingFor: now.timeIntervalSince(sittingSince)))
+                                          sittingFor: now.timeIntervalSince(sittingSince)), of: selection)
     }
 
     private func show(_ id: String) {
@@ -146,7 +147,7 @@ final class AppModel: ObservableObject {
     private func updateStroll() {
         if let s = stroll, s.isFinished(at: now) { stopStroll() }
         let sat = now.timeIntervalSince(sittingSince)
-        guard strolls, stroll == nil, selection == CharacterStore.autoID, sat >= nextStroll, sat < Pose.restAfter,
+        guard strolls, stroll == nil, CharacterStore.isAuto(selection), sat >= nextStroll, sat < Pose.restAfter,
               schedule.status(at: now) != .done, notice == nil, !showsCalendar, !isDragging else { return }
         nextStroll += Stroll.interval
         beginStroll()

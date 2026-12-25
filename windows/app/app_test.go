@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	resources "mongle/Resources"
+	resources "bori/Resources"
 )
 
 func at(d, h, m, s int) time.Time { return time.Date(2026, 12, d, h, m, s, 0, time.UTC) }
@@ -73,7 +73,7 @@ func TestStroll(t *testing.T) {
 	m := NewModel("", now)
 	m.Room = func() (float64, float64) { return 700, 90 }
 	now = run(m, now, 4*time.Minute+6*time.Second)
-	if m.Shown != Walking || m.Facing() != -1 || m.Stroll.Offset(now) > -200 {
+	if m.Shown != "bori-walking" || m.Facing() != -1 || m.Stroll.Offset(now) > -200 {
 		t.Fatal("4분 뒤 넓은 쪽으로 걷는다", m.Shown, m.Stroll)
 	}
 	now = run(m, now, 8*time.Second)
@@ -85,7 +85,7 @@ func TestStroll(t *testing.T) {
 		t.Fatal("제자리로 돌아와 앉는다", m.Shown)
 	}
 	now = run(m, now, 3*time.Minute+42*time.Second) // 8분 6초
-	if m.Shown != Walking {
+	if m.Shown != "bori-walking" {
 		t.Fatal("8분째에 한 번 더 걷는다", m.Shown)
 	}
 	m.Poke()
@@ -97,6 +97,28 @@ func TestStroll(t *testing.T) {
 	run(m, now, 5*time.Minute)
 	if m.Shown != "bori-sitting" {
 		t.Fatal("꺼 두면 걷지 않는다")
+	}
+}
+
+func TestNuri(t *testing.T) {
+	now := at(25, 19, 0, 0)
+	m := NewModel("", now)
+	m.Room = func() (float64, float64) { return 0, 700 }
+	m.Select(Nuri)
+	now = run(m, now, 40*time.Minute)
+	if m.Shown != "nuri-sitting" {
+		t.Fatal("누리는 눕지 않는다", m.Shown)
+	}
+	m.StartStroll()
+	run(m, now, 3*time.Second)
+	if m.Shown != "nuri-walking" || m.Facing() != 1 {
+		t.Fatal("누리도 산책한다", m.Shown)
+	}
+	for _, c := range Choices {
+		m.Select(c.ID)
+		if _, err := resources.FS.ReadDir("Characters/" + m.Shown); err != nil {
+			t.Error("그림이 없는 항목", c.ID, m.Shown)
+		}
 	}
 }
 
@@ -131,7 +153,12 @@ func TestRenderEveryCharacter(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := NewModel("", at(25, 11, 1, 2))
-	for _, c := range append(Choices[1:], struct{ ID, Name string }{ID: Walking}) {
+	dirs, _ := resources.FS.ReadDir("Characters")
+	if len(dirs) != 6 {
+		t.Fatal("캐릭터 수", len(dirs))
+	}
+	for _, d := range dirs {
+		c := struct{ ID string }{d.Name()}
 		for _, k := range []float64{0.6, 1, 2.5} {
 			if err := s.Prepare(c.ID, k); err != nil {
 				t.Fatal(err)

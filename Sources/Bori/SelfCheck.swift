@@ -2,7 +2,7 @@
 import AppKit
 import SwiftUI
 
-/// 개발용: swift run Mongle --selfcheck <폴더> <불러올 이미지>. 화면을 PNG로 남기고 입력을 점검한다.
+/// 개발용: swift run Bori --selfcheck <폴더> <불러올 이미지>. 화면을 PNG로 남기고 입력을 점검한다.
 @MainActor
 enum SelfCheck {
     static func run(model: AppModel, panel: FloatingPanel, host: WidgetHostingView, out: URL, image: URL) async {
@@ -77,7 +77,7 @@ enum SelfCheck {
         await wait(2.6)
         model.startStroll()
         await wait(4)
-        check("walks away", model.character?.id == CharacterStore.walkingID && abs(panel.frame.midX - before.midX) > 60
+        check("walks away", model.character?.id == "bori-walking" && abs(panel.frame.midX - before.midX) > 60
             && NSScreen.screens.contains { $0.frame.contains(panel.frame) })
         shot(host, "walking")
         model.finishStrollForCheck()
@@ -89,6 +89,15 @@ enum SelfCheck {
         model.poke()
         await wait(2)
         check("click stops the walk", model.stroll == nil && panel.frame == before)
+        model.select(CharacterStore.nuriID)
+        model.sittingSince = Date().addingTimeInterval(-601)
+        await wait(1.5)
+        check("nuri stays sitting", model.character?.id == "nuri-sitting")
+        model.startStroll()
+        await wait(3)
+        check("nuri walks", model.character?.id == "nuri-walking" && abs(panel.frame.midX - before.midX) > 30)
+        model.finishStrollForCheck()
+        await wait(1.5)
         model.schedule = saved
         model.showsCalendar = true
         model.select("bori-lying")

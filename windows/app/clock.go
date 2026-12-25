@@ -38,11 +38,12 @@ const (
 	SleepAfter = 30 * time.Minute
 )
 
-// Pose는 자동일 때 보일 캐릭터다. sat은 마지막으로 건드린 뒤 지난 시간.
-func Pose(s Status, celebrating bool, sat time.Duration) string {
+// Pose는 시간에 따라 보일 자세다. sat은 마지막으로 건드린 뒤 지난 시간.
+// 누리는 눕거나 자는 사진이 없어서 언제나 앉아 있는다.
+func Pose(pet string, s Status, celebrating bool, sat time.Duration) string {
 	switch {
-	case celebrating:
-		return "bori-sitting"
+	case celebrating || pet != "bori":
+		return pet + "-sitting"
 	case sat >= SleepAfter:
 		return "bori-sleeping"
 	case s == Done || sat >= RestAfter:

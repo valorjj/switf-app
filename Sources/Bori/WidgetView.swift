@@ -1,4 +1,4 @@
-import MongleCore
+import BoriCore
 import SwiftUI
 
 struct WidgetView: View {

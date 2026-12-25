@@ -9,8 +9,8 @@ import (
 	"os"
 	"time"
 
-	resources "mongle/Resources"
-	"mongle/windows/app"
+	resources "bori/Resources"
+	"bori/windows/app"
 )
 
 func main() {

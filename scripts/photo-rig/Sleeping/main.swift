@@ -3,7 +3,6 @@
 import AppKit
 
 N = 1400; X0 = 12; Y0 = 230; OUT = 1000
-typealias Points = [(CGFloat, CGFloat)]
 func filled(_ shapes: [Points], _ blur: CGFloat) -> Mask { mask(blur) { c in for s in shapes { c.addPath(spline(s)); c.fillPath() } } }
 
 // 1. 배경 제거. 실내라 어두운 털을 조금 밝힌다
