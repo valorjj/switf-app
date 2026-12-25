@@ -3,7 +3,7 @@ package resources
 
 import "embed"
 
-//go:embed Characters Fonts/Gaegu-Bold.ttf
+//go:embed Characters Fonts/Gaegu-Bold.ttf Fonts/Gaegu-OFL.txt
 var FS embed.FS
 
 //go:embed icon.png
