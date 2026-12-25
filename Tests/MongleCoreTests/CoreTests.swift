@@ -28,6 +28,9 @@ private func date(_ d: Int, _ h: Int, _ m: Int) -> Date {
     #expect(pose(25, 18, 1) == .lying)
     #expect(pose(25, 9, 0, sat: 599) == .sitting)
     #expect(pose(25, 9, 0, sat: 600) == .lying)
+    #expect(pose(25, 9, 0, sat: 1799) == .lying)
+    #expect(pose(25, 9, 0, sat: 1800) == .sleeping)
+    #expect(pose(25, 20, 0, sat: 1800) == .sleeping)
     #expect(pose(25, 9, 0, true, sat: 9000) == .sitting)
     #expect(pose(26, 20, 0, sat: 600) == .lying) // 쉬는 날도 10분 뒤에는 눕는다
     #expect(pose(26, 20, 0) == .sitting) // 쉬는 날

@@ -35,6 +35,7 @@ Procreate, Photoshop, Figma처럼 레이어가 있는 도구를 쓴다.
 | `phase` | 시작 시점(초). 양쪽 귀를 엇갈리게 할 때 |
 | `joint` | 함께 움직일 관절 이름. `joints`에 `"head": { "anchor": …, "motion": … }`를 정의하고, 머리·귀·눈·입에 `"joint": "head"`를 넣으면 머리 전체가 갸웃한다 |
 | `scale`, `top` | (캐릭터 전체) 크기 배율과 캔버스 위쪽의 빈 비율. 옆으로 긴 자세에 쓴다 |
+| `breath`, `tilt` | (캐릭터 전체) 숨쉬기와 몸 갸웃거림의 세기. 기본 1, 0이면 멈춤 |
 | `bubble` | (캐릭터 전체) 말풍선을 붙일 쪽: `left`, `right`. 빼면 가운데 |
 | `show` | 보이는 표정: `normal`, `blink`, `happy`. 빼면 항상 보임 |
 

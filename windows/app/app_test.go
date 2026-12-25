@@ -47,6 +47,10 @@ func TestAutomaticPose(t *testing.T) {
 	if m.Shown != "bori-lying" || m.Opacity() != 1 {
 		t.Fatal("10분 뒤에는 엎드린다", m.Shown, m.Opacity())
 	}
+	now = run(m, now, 20*time.Minute)
+	if m.Shown != "bori-sleeping" {
+		t.Fatal("30분 뒤에는 잔다", m.Shown)
+	}
 	m.Poke()
 	now = run(m, now, 2*time.Second)
 	if m.Shown != "bori-sitting" {

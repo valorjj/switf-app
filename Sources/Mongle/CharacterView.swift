@@ -15,11 +15,11 @@ struct CharacterView: View {
         let happy = date < model.happyUntil || model.isDragging
         let face = c.rig.expression(at: t, happy: happy)
         let celebrating = model.notice != nil
-        let breath = sin(t * 2 * .pi / 3.4) * 0.012
+        let breath = sin(t * 2 * .pi / 3.4) * 0.012 * (c.rig.breath ?? 1)
         let since = date.timeIntervalSince(model.pokedAt)
         let squash = since >= 0 && since < 0.7 ? sin(since * 18) * exp(-since * 6) * 0.16 : 0
         let hop = celebrating ? abs(sin(t * 5)) * 14 : 0
-        let tilt = model.isDragging ? sin(t * 7) * 7 : sin(t * 2 * .pi / 6.5) * 1.2
+        let tilt = model.isDragging ? sin(t * 7) * 7 : sin(t * 2 * .pi / 6.5) * 1.2 * (c.rig.tilt ?? 1)
         return ZStack {
             ForEach(c.rig.parts.indices, id: \.self) { i in
                 let part = c.rig.parts[i]

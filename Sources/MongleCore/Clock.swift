@@ -23,13 +23,15 @@ public struct WorkSchedule: Codable, Equatable {
 }
 
 public enum Pose: Equatable {
-    case sitting, lying
+    case sitting, lying, sleeping
 
     public static let restAfter: TimeInterval = 10 * 60
+    public static let sleepAfter: TimeInterval = 30 * 60
 
-    /// 앉은 지 10분이 지나거나 퇴근시간이 지나면 엎드린다. 알림이 떠 있는 동안에는 앉은 채로 기뻐한다.
+    /// 앉은 지 10분이 지나거나 퇴근시간이 지나면 엎드리고, 30분이 지나면 몸을 말고 잔다. 알림이 떠 있는 동안에는 앉은 채로 기뻐한다.
     public static func automatic(for status: WorkStatus, celebrating: Bool, sittingFor: TimeInterval) -> Pose {
         if celebrating { return .sitting }
+        if sittingFor >= sleepAfter { return .sleeping }
         return status == .done || sittingFor >= restAfter ? .lying : .sitting
     }
 }

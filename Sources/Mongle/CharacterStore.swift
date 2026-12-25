@@ -14,7 +14,13 @@ enum CharacterStore {
     static let defaultID = "bori-sitting"
     /// 퇴근시간에 따라 앉은 자세와 엎드린 자세를 오가는 항목
     static let autoID = "auto"
-    static func id(for pose: Pose) -> String { pose == .lying ? "bori-lying" : "bori-sitting" }
+    static func id(for pose: Pose) -> String {
+        switch pose {
+        case .sitting: "bori-sitting"
+        case .lying: "bori-lying"
+        case .sleeping: "bori-sleeping"
+        }
+    }
     static func choices() -> [(id: String, name: String, removable: Bool)] { [(autoID, "보리 (자동)", false)] + list() }
     private static let builtIn = Theme.resources.appendingPathComponent("Characters")
     private static let imported = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

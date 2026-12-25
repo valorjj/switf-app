@@ -47,6 +47,8 @@ type Rig struct {
 	Joints     map[string]Joint
 	Scale, Top float64
 	Bubble     string
+	// 숨쉬기와 몸 갸웃거림의 세기. 없으면 1
+	Breath, Tilt *float64
 }
 
 func LoadRig(fsys fs.FS, dir string) (*Rig, error) {
@@ -78,6 +80,13 @@ func (r *Rig) Size() (w, h float64) {
 	}
 	w = 220 * min(2, max(0.5, s))
 	return w, w * (1 - min(0.9, max(0, r.Top)))
+}
+
+func orOne(v *float64) float64 {
+	if v == nil {
+		return 1
+	}
+	return *v
 }
 
 func (r *Rig) Expression(t float64, happy bool) string {

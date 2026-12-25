@@ -19,7 +19,7 @@ const Auto = "auto"
 
 // Choices는 메뉴에 보이는 캐릭터 순서다.
 var Choices = []struct{ ID, Name string }{
-	{Auto, "보리 (자동)"}, {"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"},
+	{Auto, "보리 (자동)"}, {"bori-sitting", "보리 (앉음)"}, {"bori-lying", "보리 (엎드림)"}, {"bori-sleeping", "보리 (잠)"},
 }
 
 type Model struct {
@@ -83,10 +83,7 @@ func (m *Model) wanted() string {
 		return m.Character
 	}
 	s, _ := m.Schedule.At(m.Now)
-	if Lying(s, m.Notice != "", m.Now.Sub(m.SittingSince)) {
-		return "bori-lying"
-	}
-	return "bori-sitting"
+	return Pose(s, m.Notice != "", m.Now.Sub(m.SittingSince))
 }
 
 func (m *Model) WakeUp() { m.SittingSince = m.Now }

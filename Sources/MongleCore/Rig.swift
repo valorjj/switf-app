@@ -70,6 +70,9 @@ public struct Rig: Codable, Equatable {
     public var scale: Double?
     /// 캔버스 위쪽의 빈 비율(0~1). 말풍선이 캐릭터 가까이 붙게 한다.
     public var top: Double?
+    /// 숨쉬기와 몸 갸웃거림의 세기(기본 1). 자는 자세는 크게 숨 쉬고 기울지 않는다.
+    public var breath: Double?
+    public var tilt: Double?
     /// 말풍선을 붙일 쪽. 머리가 한쪽에 치우친 자세에 쓰고, 없으면 가운데다.
     public var bubble: Side?
     public enum Side: String, Codable { case left, right }

@@ -32,11 +32,23 @@ func (s Schedule) At(now time.Time) (Status, time.Duration) {
 	return Done, 0
 }
 
-// RestAfter만큼 앉아 있으면 엎드린다.
-const RestAfter = 10 * time.Minute
+// RestAfter만큼 앉아 있으면 엎드리고, SleepAfter만큼 지나면 몸을 말고 잔다.
+const (
+	RestAfter  = 10 * time.Minute
+	SleepAfter = 30 * time.Minute
+)
 
-func Lying(s Status, celebrating bool, sat time.Duration) bool {
-	return !celebrating && (s == Done || sat >= RestAfter)
+// Pose는 자동일 때 보일 캐릭터다. sat은 마지막으로 건드린 뒤 지난 시간.
+func Pose(s Status, celebrating bool, sat time.Duration) string {
+	switch {
+	case celebrating:
+		return "bori-sitting"
+	case sat >= SleepAfter:
+		return "bori-sleeping"
+	case s == Done || sat >= RestAfter:
+		return "bori-lying"
+	}
+	return "bori-sitting"
 }
 
 func HoursMinutes(d time.Duration) string {

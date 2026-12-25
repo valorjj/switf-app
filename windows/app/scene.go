@@ -97,8 +97,8 @@ func (s *Scene) Render(m *Model) *Canvas {
 	t := float64(m.Now.UnixMilli()) / 1000
 	happy := m.Now.Before(m.happyUntil) || m.Dragging
 	face := s.rig.Expression(t, happy)
-	breath := math.Sin(t*2*math.Pi/3.4) * 0.012
-	squash, hop, tilt, pivot := 0.0, 0.0, math.Sin(t*2*math.Pi/6.5)*1.2, 1.0
+	breath := math.Sin(t*2*math.Pi/3.4) * 0.012 * orOne(s.rig.Breath)
+	squash, hop, tilt, pivot := 0.0, 0.0, math.Sin(t*2*math.Pi/6.5)*1.2*orOne(s.rig.Tilt), 1.0
 	if since := m.Now.Sub(m.pokedAt).Seconds(); since >= 0 && since < 0.7 {
 		squash = math.Sin(since*18) * math.Exp(-since*6) * 0.16
 	}

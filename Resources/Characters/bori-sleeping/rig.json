@@ -1,0 +1,13 @@
+{
+  "name": "보리 (잠)",
+  "scale": 1.1,
+  "top": 0.18,
+  "breath": 1.9,
+  "tilt": 0,
+  "parts": [
+    {"image": "body.png"},
+    {"image": "tail.png", "anchor": [0.7414, 0.8], "motion": {"degrees": 2, "period": 1.4, "rest": 7}},
+    {"image": "ear-left.png", "anchor": [0.395, 0.2786], "motion": {"degrees": 3.5, "period": 0.5, "rest": 6.3}},
+    {"image": "ear-right.png", "anchor": [0.5186, 0.2571], "motion": {"degrees": -3.5, "period": 0.5, "rest": 9.1, "phase": 2}}
+  ]
+}
